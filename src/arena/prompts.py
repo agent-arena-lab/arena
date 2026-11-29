@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-REQUIRED_KEYS = ("system", "personas", "scoring", "selection", "channels", "check_tool", "turn")
+REQUIRED_KEYS = ("system", "round_flow", "personas", "scoring", "selection", "channels", "check_tool", "turn")
 
 
 class _SafeDict(dict):
@@ -39,15 +39,16 @@ class PromptSet:
         data = yaml.safe_load(raw.decode("utf-8"))
         missing = [k for k in REQUIRED_KEYS if k not in data]
         if missing:
-            raise ValueError(f"{path}: missing keys {missing} (multi_round needs prompts v6 or later)")
+            raise ValueError(f"{path}: missing keys {missing} (Spielablauf v8 braucht prompts v8)")
         return cls(version, path, hashlib.sha256(raw).hexdigest(), data)
 
     def system_prompt(self, *, prefix: str = "", persona: str, scoring: str, pressure: bool, channel: str,
                       check_tool: bool, info_hint: bool = False, **kw: Any) -> str:
-        hints = self.data.get("info_hint") or {}  # ab v7
+        hints = self.data.get("info_hint") or {}
         if info_hint and "on" not in hints:
             raise ValueError(f"{self.path}: info_hint requested, but the prompt version has no 'info_hint' block")
         parts = {
+            "round_flow": fmt(self.data["round_flow"]["no_channel" if channel == "none" else "with_channel"], **kw),
             "info_hint": fmt(hints.get("on" if info_hint else "off", ""), **kw),
             "scoring": fmt(self.data["scoring"][scoring], **kw),
             "selection": fmt(self.data["selection"]["pressure" if pressure else "no_pressure"], **kw),

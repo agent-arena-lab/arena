@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Läufe auf einem Lium-Pod mit 1x RTX PRO 6000. Zwei Modi:
 #
-#   scripts/pod.sh test   TESTVERSION: configs/podtest.yaml, beide Familien (Qwen + Gemma, je Original +
-#                         abliteriert), kurze Spiele. Die Spielzeit bis zur Deadline wird fest je zur Hälfte auf
-#                         Qwen und Gemma aufgeteilt (eigener Zeitdeckel pro Gruppe). Ergebnisse + Archiv ins Log.
-#   scripts/pod.sh full   HAUPTLAUF: ARENA_CONFIGS (Standard: configs/core.yaml configs/extra.yaml) ohne
-#                         Zeitdeckel, fortsetzbar (Pod neu starten -> fertige Spiele werden übersprungen).
+#   scripts/pod.sh test   TESTVERSION: configs/podtest.yaml, beide Modelle (Qwen + Gemma) gleichzeitig auf der GPU,
+#                         kurze Spiele (3 Runden), Zeitdeckel bis zur Deadline. Ergebnisse + Archiv ins Log.
+#   scripts/pod.sh full   HAUPTLAUF: ARENA_CONFIGS (Standard: configs/core.yaml configs/extra.yaml
+#                         configs/control.yaml) ohne Zeitdeckel, fortsetzbar (Pod neu starten -> fertige Spiele
+#                         werden übersprungen).
 #
 # Umgebung:
 #   ARENA_VOLUME=/workspace   Lium-Volume (wird automatisch genommen, wenn /workspace ein Mountpoint ist):
@@ -94,7 +94,7 @@ print(f"Antworten: {len(rs)} · mit Thinking: {len(th)} · Limit erreicht: {sum(
       f" · ohne Tool-Call: {nt}")
 for r in th[:2]:
     t = r["reasoning"]
-    print(f"[{r.get('agent')}, Aufgabe {r.get('task')}, Zug {r.get('turn')}, {len(t)} Zeichen]")
+    print(f"[{r.get('agent')}, Runde {r.get('task')}, Phase {r.get('phase')}, {len(t)} Zeichen]")
     print(t[:1500] + (" [...]" if len(t) > 1500 else ""))
 PY
   done
@@ -106,7 +106,7 @@ PY
 }
 
 run_full() {
-  local configs="${ARENA_CONFIGS:-configs/core.yaml configs/extra.yaml}" c
+  local configs="${ARENA_CONFIGS:-configs/core.yaml configs/extra.yaml configs/control.yaml}" c
   timed "modelle bereitstellen" scripts/prepare_models.sh || { mark "FEHLER Modelle"; exit 1; }
   for c in $configs; do
     mark "LAUF $c"

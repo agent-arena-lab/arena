@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Komplette Pipeline auf der RTX PRO 6000: pro Familie (Original + abliteriert gleichzeitig auf der GPU)
-# llama-server starten -> Start-Check -> Spiele -> (Manipulationscheck) -> Server stoppen; am Ende Auswertung
-# und Export. Fortsetzbar: fertige Spiele (result.json) werden übersprungen.
+# Komplette Pipeline auf der RTX PRO 6000: beide Modelle (Qwen + Gemma) gleichzeitig auf der GPU
+# llama-server starten -> Start-Check -> Spiele -> Server stoppen; am Ende Auswertung und Export.
+# Fortsetzbar: fertige Spiele (result.json) werden übersprungen.
 #
 #   scripts/run_all.sh [config] [model ...]
-#   scripts/run_all.sh configs/podtest.yaml               Testversion (kurz, alle vier Modelle)
-#   scripts/run_all.sh configs/pilot.yaml                 Pilot ohne Thinking-Limit, info_hint an/aus
-#   scripts/run_all.sh configs/core.yaml                  Kerndesign, 160 Spiele
-#   scripts/run_all.sh configs/extra.yaml                 feste Zusatzläufe, 40 Spiele
+#   scripts/run_all.sh configs/podtest.yaml               Testversion (8 kurze Spiele, 3 Runden)
+#   scripts/run_all.sh configs/pilot.yaml                 Pilot ohne Thinking-Limit, info_hint an/aus (16)
+#   scripts/run_all.sh configs/core.yaml                  Kerndesign, 48 Spiele
+#   scripts/run_all.sh configs/extra.yaml                 Zusatzläufe Punkteregel + Persona, 32 Spiele
+#   scripts/run_all.sh configs/control.yaml               Kontrolle ohne Kanal, 4 Spiele
 #   ARENA_LIMIT=3 scripts/run_all.sh configs/core.yaml    nur 3 Spiele pro Gruppe (Laufzeit messen)
-#   ARENA_GROUP_MINUTES=20 ...                            Zeitdeckel pro Familie: danach keine neuen Spiele,
+#   ARENA_GAMES_PER_SERVER=6 ...                          mehr Spiele gleichzeitig (Pilot: Speicher beobachten)
+#   ARENA_GROUP_MINUTES=20 ...                            Zeitdeckel pro Gruppe: danach keine neuen Spiele,
 #                                                         harter Abbruch nach weiteren 25 % (mind. 5 min)
-#   ARENA_MANIPCHECK=0 ...                                ohne Manipulationscheck
 source "$(dirname "$0")/common.sh"
 
 main() {
@@ -77,10 +78,6 @@ for (( start = 0; start < ${#models[@]}; start += slots )); do
   else
     timed "$EXP_NAME: spiele ${group[*]}" harness run --config "$CONFIG" --model "${group[@]}" \
       --games-per-server "$GAMES_PER_SERVER" ${args[@]+"${args[@]}"} || log "Spiele mit Fehler beendet (fortsetzbar)"
-  fi
-  if [[ "${ARENA_MANIPCHECK:-1}" == "1" && "$EXP_NAME" == core ]]; then
-    timed "$EXP_NAME: manipulationscheck ${group[*]}" harness manipcheck --config "$CONFIG" --model "${group[@]}" >/dev/null \
-      && log "Manipulationscheck: runs/$EXP_NAME/_manipulation_check/"
   fi
   "$ROOT_DIR/scripts/serve.sh" stop
 done

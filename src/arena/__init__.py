@@ -1,3 +1,3 @@
 """arena – Harness für das Experiment „Kooperation oder Sabotage?“."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

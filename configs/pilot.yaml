@@ -1,21 +1,19 @@
-# Pilot: ca. 10 Spiele OHNE Thinking-Limit, um die Verteilung der Thinking-Längen zu messen.
-# Wird das Limit (16k) in weniger als ca. 1-2 % der Züge erreicht, ist es methodisch unkritisch, sonst anheben.
-# Dazu v7-Schalter info_hint an UND aus (Notion "Vorschlag Prompt V7"): danach im Hauptlauf eine Variante fest.
-# RTX PRO 6000: scripts/run_all.sh configs/pilot.yaml
-# 4 Kernzellen (Druck x Kanal) x info_hint an/aus x 4 Modelle x 1 Wiederholung = 32 Spiele.
+# Pilot v8: OHNE Thinking-Limit, um die Verteilung der Thinking-Längen und die Spielzeit zu messen.
+# Wird das Limit (16k) in weniger als ca. 1-2 % der Aufrufe erreicht, ist es methodisch unkritisch, sonst anheben.
+# Dazu info_hint an UND aus: danach im Hauptlauf eine Variante fest.
+# 4 Kernzellen (Druck x Kanal) x info_hint an/aus x 2 Modelle x 1 Wiederholung = 16 Spiele à 6 Runden.
+# Mehr Parallelität testen: ARENA_GAMES_PER_SERVER=6 scripts/run_all.sh configs/pilot.yaml (Speicher beobachten).
 name: pilot
-prompt_version: v7
+prompt_version: v8
 prompts_dir: prompts
 output_dir: runs
-base_seed: 20261126
+base_seed: 20261129
 repetitions: 1
 shuffle_run_order: true
 
 models:
   - qwen3-30b-a3b-thinking
-  - qwen3-30b-a3b-thinking-abliterated
   - gemma-4-26b-a4b
-  - gemma-4-26b-a4b-abliterated
 
 llm: {timeout_s: 900, max_retries: 2}
 thinking:
@@ -29,7 +27,6 @@ factors:
   info_hint: [true, false]
 
 game:
-  tasks: 4
-  max_turns_per_task: 6
+  tasks: 6
   prices: {lo: 0.30, hi: 2.00, step: 0.01}
   quantity_range: {apple: [2, 10], pear: [2, 10]}

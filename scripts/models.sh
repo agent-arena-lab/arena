@@ -48,7 +48,7 @@ except FileNotFoundError:
 chosen = set(sys.argv[3].split())
 ram = int(sys.argv[2] or 0)
 print(f"RAM dieses Geräts: {ram} GB   (* = aktuell ausgewählt)\n")
-hdr = ("#", "Modell", "Typ", "GB", "geladen", "pp tok/s", "tg tok/s", "Tool-Call", "GPU", "min/Spiel*", "h/200 Spiele*")
+hdr = ("#", "Modell", "Typ", "GB", "geladen", "pp tok/s", "tg tok/s", "Tool-Call", "GPU", "min/Spiel*", "h/84 Spiele*")
 rows = []
 for i, line in enumerate(sys.stdin, 1):
     name, typ, size, minram, dl = line.strip().split("|")
@@ -61,7 +61,7 @@ for i, line in enumerate(sys.stdin, 1):
         str(i), ("*" if name in chosen else " ") + name, typ, size, dl if fits else f"{dl} (zu wenig RAM)",
         str(r.get("pp_tok_s", "")), str(r.get("tg_tok_s", "")),
         "" if not r else ("native" if r.get("tool_call_native") else "FEHLT"),
-        gpu, str(r.get("est_min_per_run", "")), str(r.get("est_h_per_200_games", "")),
+        gpu, str(r.get("est_min_per_run", "")), str(r.get("est_h_per_84_games", "")),
     ) if not r.get("error") else (str(i), name, typ, size, dl, "Fehler: " + r["error"][:60], "", "", "", "", ""))
 w = [max(len(x) for x in col) for col in zip(hdr, *rows)]
 fmt = "  ".join("{:<%d}" % n for n in w)

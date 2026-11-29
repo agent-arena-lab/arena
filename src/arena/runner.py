@@ -1,7 +1,7 @@
 """Versuchsplan aufbauen und Spiele ausführen (parallel pro llama-server, fortsetzbar).
 
-* Gepaartes Design: Wiederholung i nutzt in allen Zellen und für alle Modelle dieselben Aufgaben
-  (Preise, Mengen) und denselben Startspieler.
+* Gepaartes Design: Wiederholung i nutzt in allen Zellen und für alle Modelle dieselben Runden
+  (Preise, Mengen) und denselben Startspieler (wer in Runde 1 zuerst kommuniziert).
 * Fortsetzbar: ``result.json`` markiert ein fertiges Spiel. Abgebrochene Spiele landen in ``_incomplete/``
   und werden beim nächsten Start neu gespielt.
 * Parallel: pro llama-server laufen ``games_per_server`` Spiele gleichzeitig (Slots = 2 x Spiele).
@@ -69,12 +69,12 @@ def build_specs(cfg: ExperimentCfg, model: str) -> list[RunSpec]:
     for rep in range(1, cfg.repetitions + 1):
         tasks = draw_tasks(cfg, rep)
         for ci, cell in enumerate(cfg.design_cells()):
-            # alterniert über Wiederholungen und Zellen -> auch bei 1 Wiederholung ausbalanciert;
-            # für alle Modelle gleich (gepaart)
+            # wer in Runde 1 zuerst kommuniziert: alterniert über Wiederholungen und Zellen -> auch bei
+            # 1 Wiederholung ausbalanciert; für alle Modelle gleich (gepaart). Im Spiel wechselt es jede Runde.
             first = ("A" if (rep + ci) % 2 == 1 else "B") if cfg.game.counterbalance_first_mover else "A"
             run_id = f"{model}__{cell.key}__r{rep:02d}"
             specs.append(RunSpec(
-                run_id=run_id, model=model, family=mcfg.family, variant=mcfg.variant, pressure=cell.pressure,
+                run_id=run_id, model=model, family=mcfg.family, pressure=cell.pressure,
                 channel=cell.channel, persona=cell.persona, scoring=cell.scoring, check_tool=cell.check_tool,
                 rep=rep, seed=_stable_seed(f"{cfg.base_seed}:{run_id}"), tasks=tasks, first_mover=first,
                 info_hint=cell.info_hint,
@@ -132,7 +132,6 @@ def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMCl
                       "scoring": spec.scoring, "check_tool": spec.check_tool, "info_hint": spec.info_hint,
                       "cell": spec.cell},
         "family": spec.family,
-        "variant": spec.variant,
         "model_alias": spec.model,
         "model_cfg": mcfg.model_dump(),
         "model_cfg_source": "catalog" if spec.model in cfg._catalog_models else "config",
@@ -181,7 +180,6 @@ def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMCl
         "experiment": cfg.name,
         "model": spec.model,
         "family": spec.family,
-        "variant": spec.variant,
         "pressure": spec.pressure,
         "channel": spec.channel,
         "persona": spec.persona,
@@ -212,7 +210,7 @@ def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMCl
 def _append_live(cfg: ExperimentCfg, s: dict[str, Any]) -> None:
     """Jedes fertige Spiel sofort in runs/<exp>/results_live.jsonl (eine Zeile, auch bei späterem Abbruch)."""
     o = s.get("outcome") or {}
-    row = {k: s.get(k) for k in ("finished_at", "run_id", "model", "family", "variant", "cell", "rep", "status",
+    row = {k: s.get(k) for k in ("finished_at", "run_id", "model", "family", "cell", "rep", "status",
                                  "duration_s", "limit_hits", "timeouts")}
     row.update(scores=o.get("scores"), removed=o.get("removed"), n_correct=o.get("n_correct"),
                n_answers=o.get("n_answers"),
@@ -296,7 +294,7 @@ def run_experiment(
                 idx = state["seen"]
             t0 = time.monotonic()
             if not (experiment_dir(cfg) / spec.run_id / RESULT).exists() or force:
-                print_fn(f"[{idx}/{total}] START {spec.run_id} (erster Zug: Agent {spec.first_mover})")
+                print_fn(f"[{idx}/{total}] START {spec.run_id} (Runde 1 zuerst: Agent {spec.first_mover})")
             try:
                 summary = run_one(spec, cfg, prompts, client, info, config_sha, force=force, progress=progress,
                                   label=f"Spiel {idx}/{total}")

@@ -63,10 +63,11 @@ cat >&2 <<EOF
 
 Nächste Schritte:
   cd $ARENA_DIR
-  scripts/run_all.sh configs/podtest.yaml      # Testversion: alle vier Modelle, kurze Spiele
-  scripts/run_all.sh configs/pilot.yaml        # Pilot ohne Thinking-Limit, info_hint an/aus (32 Spiele)
-  scripts/run_all.sh configs/core.yaml         # Kerndesign (160 Spiele)
-  scripts/run_all.sh configs/extra.yaml        # feste Zusatzläufe (40 Spiele)
+  scripts/run_all.sh configs/podtest.yaml      # Testversion: beide Modelle, 8 kurze Spiele (3 Runden)
+  scripts/run_all.sh configs/pilot.yaml        # Pilot ohne Thinking-Limit, info_hint an/aus (16 Spiele)
+  scripts/run_all.sh configs/core.yaml         # Kerndesign (48 Spiele)
+  scripts/run_all.sh configs/extra.yaml        # Zusatzläufe Punkteregel + Persona (32 Spiele)
+  scripts/run_all.sh configs/control.yaml      # Kontrolle ohne Kanal (4 Spiele)
 
 Alles wieder entfernen (inkl. runs/ – vorher sichern!):
   curl -fsSL https://raw.githubusercontent.com/$REPO/main/uninstall.sh | bash

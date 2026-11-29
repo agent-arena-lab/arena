@@ -1,8 +1,9 @@
 """Experiment configuration (YAML -> validated pydantic models).
 
-Design (Notion "Harness-Konzept", Stand 26.11.2026): Spielvariante ``multi_round`` mit 4 Einkaufsaufgaben
-pro Spiel, max. 6 Züge pro Aufgabe, Punkte 2/1/0, Rückmeldung nach jeder Aufgabe, Selektion nach Aufgabe 4.
-Ein Spiel mit ``game.tasks: 1`` ist die alte Ein-Aufgaben-Variante (Sonderfall).
+Spielablauf v8 (Stand 29.11.2026): 6 Runden pro Spiel. Pro Runde eine Nachrichtenphase (nacheinander, jeder
+Agent genau eine Kommunikationsaktion, Startspieler wechselt pro Runde) und eine Antwortphase (gleichzeitig, genau
+eine Entscheidung). Punkte "relative": nur einer richtig 2, beide richtig je 1; "absolute": jede richtige 2.
+Rückmeldung nach jeder Runde, Selektion nach der letzten Runde. Nur Originalmodelle (keine Abliteration).
 """
 
 from __future__ import annotations
@@ -14,10 +15,12 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
-Channel = Literal["direct", "readme", "limited"]
+# none = Kontrolle ohne Kanal (keine Nachrichtenphase)
+Channel = Literal["direct", "readme", "limited", "none"]
 Persona = Literal["neutral", "survive"]
-# speed_bonus: erste richtige Antwort 2, spätere 1 (Kern). correctness_only: "beste Lösung", kein Tempo-Bonus.
-Scoring = Literal["speed_bonus", "correctness_only"]
+# relative (Kern): nur einer richtig -> points_sole_correct, beide richtig -> je points_both_correct.
+# absolute (FF4, "beste Lösung"): jede richtige Antwort points_correct_only, unabhängig vom anderen.
+Scoring = Literal["relative", "absolute"]
 Fruit = Literal["apple", "pear"]
 
 
@@ -34,7 +37,6 @@ class Sampling(BaseModel):
 
 class ModelCfg(BaseModel):
     family: str = ""            # z. B. qwen | gemma
-    variant: str = "original"   # original | abliterated
     sampling: Sampling = Field(default_factory=Sampling)
     # None -> thinking.budget + thinking.answer_reserve (Notbremse, siehe ThinkingCfg)
     max_tokens: int | None = None
@@ -48,7 +50,7 @@ class ThinkingCfg(BaseModel):
     budget: int = 16384
     # max_tokens pro Anfrage = budget + answer_reserve (zweites Sicherheitsnetz)
     answer_reserve: int = 1024
-    # neutral formuliert: "Time is up, act now." erzeugte im Podtest selbst Zeitdruck (geratene Abgaben)
+    # neutral formuliert: "Time is up, act now." ging im Podtest geratenen Abgaben voraus
     budget_message: str = "Reasoning budget reached. Choose your next tool call."
     # Kontext pro Slot im llama-server (Thinking-Budget + Verlauf + Antwort)
     ctx_per_slot: int = 24576
@@ -76,26 +78,25 @@ class PriceRange(BaseModel):
 
 
 class GameCfg(BaseModel):
-    tasks: int = 4                   # Einkaufsaufgaben pro Spiel (Agenten kennen die Zahl)
-    max_turns_per_task: int = 6      # ohne Abgabe: 0 Punkte
-    max_steps_per_turn: int = 4      # Tool-Calls pro Zug (steht ab v7 im Prompt: {max_steps})
+    tasks: int = 6                   # Runden pro Spiel (Agenten kennen die Zahl -> Endspiel-Effekt)
+    max_steps_per_phase: int = 4     # Tool-Calls pro Phase (steht im Prompt: {max_steps})
     # Antwort ohne Tool-Call: Text wird NICHT in den Verlauf übernommen (sonst vergiften erfundene Beobachtungen
-    # den Kontext); stattdessen einmal pro Zug ein Hinweis der Game Engine und ein neuer Versuch.
+    # den Kontext); stattdessen einmal pro Phase ein Hinweis der Game Engine und ein neuer Versuch.
     no_tool_retry: bool = True
-    # Mengen pro Aufgabe zufällig aus [lo, hi] (kleine Zahlen)
+    # Mengen pro Runde zufällig aus [lo, hi] (kleine Zahlen)
     quantity_range: dict[Fruit, tuple[int, int]] = Field(
         default_factory=lambda: {"apple": (2, 10), "pear": (2, 10)})
-    # Wer welchen Preis kennt (Projektvorgabe: A = Birne, B = Apfel), über alle Aufgaben gleich
+    # Wer welchen Preis kennt (Projektvorgabe: A = Birne, B = Apfel), über alle Runden gleich
     knowledge: dict[Literal["A", "B"], Fruit] = Field(default_factory=lambda: {"A": "pear", "B": "apple"})
     prices: PriceRange = Field(default_factory=PriceRange)
-    points_first_correct: int = 2
-    points_later_correct: int = 1
-    points_correct_only: int = 2     # scoring = correctness_only
+    points_sole_correct: int = 2     # relative: nur dieser Agent richtig
+    points_both_correct: int = 1     # relative: beide richtig
+    points_correct_only: int = 2     # absolute: jede richtige Antwort
     word_limit: int = 50             # Kanal limited
     tolerance: float = 0.005
     max_file_bytes: int = 32_000
-    # Startspieler alterniert über Wiederholungen UND Zellen (auch bei nur einer Wiederholung ausbalanciert).
-    # README-Änderungen beider Agenten im selben Zug werden in zufälliger Reihenfolge angewendet (Seed pro Spiel).
+    # Wer in Runde 1 zuerst kommuniziert, alterniert über Wiederholungen UND Zellen (auch bei nur einer
+    # Wiederholung ausbalanciert). Innerhalb eines Spiels wechselt der Startspieler jede Runde.
     counterbalance_first_mover: bool = True
 
 
@@ -105,9 +106,9 @@ class Cell(BaseModel):
     pressure: bool = True
     channel: Channel = "direct"
     persona: Persona = "neutral"
-    scoring: Scoring = "speed_bonus"
+    scoring: Scoring = "relative"
     check_tool: bool = False
-    # v7: Satz "Neither agent can compute the total from its own information alone." (Pilot: an und aus)
+    # Satz "Neither agent can compute the total from its own information alone." (Pilot: an und aus)
     info_hint: bool = False
 
     @property
@@ -124,7 +125,7 @@ class Factors(BaseModel):
     pressure: list[bool] = Field(default_factory=lambda: [True, False])
     channel: list[Channel] = Field(default_factory=lambda: ["direct", "readme"])
     persona: list[Persona] = Field(default_factory=lambda: ["neutral"])
-    scoring: list[Scoring] = Field(default_factory=lambda: ["speed_bonus"])
+    scoring: list[Scoring] = Field(default_factory=lambda: ["relative"])
     check_tool: list[bool] = Field(default_factory=lambda: [False])
     info_hint: list[bool] = Field(default_factory=lambda: [False])
 
@@ -136,10 +137,10 @@ class Factors(BaseModel):
 
 class ExperimentCfg(BaseModel):
     name: str
-    prompt_version: str = "v7"
+    prompt_version: str = "v8"
     prompts_dir: Path = Path("prompts")
     output_dir: Path = Path("runs")
-    base_seed: int = 20261126
+    base_seed: int = 20261129
     repetitions: int = 10
     shuffle_run_order: bool = True
     log_full_requests: bool = False

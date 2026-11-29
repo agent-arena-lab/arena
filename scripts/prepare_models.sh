@@ -3,9 +3,9 @@
 #
 #   scripts/prepare_models.sh [model ...]      Standard: Modelle aus configs/core.yaml
 #
-# Quelle: GGUF_REPO/GGUF_INCLUDE aus models/<alias>.env (mradermacher, statisch, beide Varianten je Familie vom
-# selben Quantisierer). Selbst-Quantisierung gibt es nicht mehr. Vorhandene Dateien (z. B. auf dem Lium-Volume)
-# werden nicht neu geladen, ihre SHA-256 wird nur einmal berechnet. Danach Paar-Prüfung über die GGUF-Metadaten.
+# Quelle: GGUF_REPO/GGUF_INCLUDE aus models/<alias>.env (mradermacher, statisch). Selbst-Quantisierung gibt es
+# nicht. Vorhandene Dateien (z. B. auf dem Lium-Volume) werden nicht neu geladen, ihre SHA-256 wird nur einmal
+# berechnet.
 # Pro Modell werden Dauer, Größe und MB/s ausgegeben und in runs/_system/timings.tsv festgehalten.
 source "$(dirname "$0")/common.sh"
 
@@ -52,9 +52,7 @@ json.dump({"alias": alias, "source": src, "quant": quant, "gguf": gguf,
           open(path, "w"), indent=2)
 PY
 done
-log "Modelle bereit nach $(( $(date +%s) - t_all )) s. Paar-Prüfung (GGUF-Metadaten: Format, Quant-Version, Kalibrierdaten) ..."
-"$PY" "$ROOT_DIR/scripts/check_gguf_pairs.py" "$MODELS_DIR" --out "$RUNS_DIR/_system/gguf_pairs.json" \
-  || die "Original und abliterierte Variante sind unterschiedlich quantisiert (runs/_system/gguf_pairs.json)"
+log "Modelle bereit nach $(( $(date +%s) - t_all )) s."
 }
 
 main "$@"

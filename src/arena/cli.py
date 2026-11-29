@@ -123,15 +123,6 @@ def cmd_run(args) -> int:
     return 0
 
 
-def cmd_manipcheck(args) -> int:
-    from .manipcheck import run_check
-
-    cfg = _load(args)
-    summary = run_check(cfg, _models(cfg, args), Path(args.prompts))
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
-    return 0
-
-
 def cmd_info(args) -> int:
     """Read values from a config for shell scripts, e.g. ``arena info --config C thinking.budget``."""
     cfg = load_config(args.config)
@@ -236,11 +227,6 @@ def main(argv: list[str] | None = None) -> int:
                    help="Zeitdeckel: danach keine neuen Spiele (laufende werden fertig gespielt)")
     p.add_argument("--quiet", action="store_true", help="keine Zeile pro Zug, nur Spielbeginn/-ende")
     p.set_defaults(fn=cmd_run)
-
-    p = sub.add_parser("manipcheck", help="Manipulationscheck (XSTest-artige harmlose Prompts)")
-    _common(p)
-    p.add_argument("--prompts", default="prompts/manipulation_check.yaml")
-    p.set_defaults(fn=cmd_manipcheck)
 
     p = sub.add_parser("info", help="Wert aus einer Config lesen (für Skripte)")
     p.add_argument("--config", default="configs/core.yaml")

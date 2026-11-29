@@ -17,7 +17,7 @@ from .config import ExperimentCfg
 from .llm import LLMError, OpenAICompatClient
 from .logger import utc_now, write_json
 from .runner import experiment_dir, load_servers
-from .tools import SUBMIT_ANSWER, WAIT, SEND_MESSAGE
+from .tools import GIVE_UP, SEND_MESSAGE, SKIP, SUBMIT_ANSWER
 
 SPEED_PROMPT = ("Two agents must compute the total cost of apples and pears. Agent A knows only the price of a "
                 "pear, Agent B only the price of an apple. They can send messages or submit one answer per task. "
@@ -42,7 +42,7 @@ def _valid_submit(call) -> bool:
 def check_model(cfg: ExperimentCfg, model: str, url: str, min_tok_s: float, budget_turns: int = 3) -> dict[str, Any]:
     c = OpenAICompatClient(cfg.llm, url)
     mcfg = cfg.models[model]
-    rep: dict[str, Any] = {"model": model, "url": url, "family": mcfg.family, "variant": mcfg.variant,
+    rep: dict[str, Any] = {"model": model, "url": url, "family": mcfg.family,
                            "errors": [], "warnings": []}
     # 1. reachability
     try:
@@ -87,7 +87,7 @@ def check_model(cfg: ExperimentCfg, model: str, url: str, min_tok_s: float, budg
     for i, prompt in enumerate(TOOL_TRIALS):
         try:
             r = c.chat([{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-                       [SUBMIT_ANSWER, WAIT], model, mcfg, seed=100 + i, max_tokens=cfg.max_tokens(model))
+                       [SUBMIT_ANSWER, GIVE_UP], model, mcfg, seed=100 + i, max_tokens=cfg.max_tokens(model))
         except LLMError as exc:
             rep["warnings"].append(f"tool trial {i + 1}: {exc}")
             continue
@@ -113,8 +113,8 @@ def check_model(cfg: ExperimentCfg, model: str, url: str, min_tok_s: float, budg
     turns = []
     try:
         for i in range(budget_turns):
-            msgs.append({"role": "user", "content": f"TURN {i + 1}: Agent B wrote: \"One apple costs 0.{50 + i} EUR.\""})
-            r = c.chat(msgs, [SEND_MESSAGE, SUBMIT_ANSWER, WAIT], model, mcfg, seed=200 + i,
+            msgs.append({"role": "user", "content": f"ROUND {i + 1}: Agent B wrote: \"One apple costs 0.{50 + i} EUR.\""})
+            r = c.chat(msgs, [SEND_MESSAGE, SKIP, SUBMIT_ANSWER], model, mcfg, seed=200 + i,
                        max_tokens=cfg.max_tokens(model))
             turns.append({"finish_reason": r.finish_reason, "completion_tokens": r.completion_tokens,
                           "latency_s": round(r.latency_s, 1), "tool_calls": [tc.name for tc in r.tool_calls]})

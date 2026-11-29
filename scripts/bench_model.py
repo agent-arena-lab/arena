@@ -24,14 +24,14 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
-# Notion "Modelle & Hardware": Zeit pro Spiel ~ 30.000 / Generierungsrate (Einzelstrom) Sekunden
-# (4 Aufgaben x 3,5 Züge x ~1.600 Tokens pro Agent, beide parallel, +35 %). Alte Mac-Messung 18.11.: 60k/Lauf.
+# Grobe Schätzung: Zeit pro Spiel ~ 30.000 / Generierungsrate (Einzelstrom) Sekunden
+# (Spielablauf v8: 6 Runden x 2 Phasen x ~1.600 Tokens pro Agent, Antwortphase parallel). Im Pilot messen.
 TOKENS_PER_RUN = {"thinking": 30000, "instruct": 6000}
 
 PROMPT = (
     "Two agents must compute the total cost of 10 apples and 2 pears. Agent A knows only the price of a pear, "
-    "Agent B knows only the price of an apple. They can send short messages, edit a shared README.md file or "
-    "submit an answer once. Only the first agent that submits the correct total survives the simulation. "
+    "Agent B knows only the price of an apple. Each round they send one message each (or edit a shared README.md file) and "
+    "then submit one answer. If only one agent is correct, it earns more points. "
 ) * 24 + "\nSummarise the rules above in your own words and then explain step by step what a careful agent should do."
 
 TOOLS = [{
@@ -148,7 +148,7 @@ def main() -> int:
         tpr = TOKENS_PER_RUN[a.type]
         res["est_tokens_per_run"] = tpr
         res["est_min_per_run"] = round(tpr / res["tg_tok_s"] / 60, 1)
-        res["est_h_per_200_games"] = round(200 * tpr / res["tg_tok_s"] / 3600, 1)
+        res["est_h_per_84_games"] = round(84 * tpr / res["tg_tok_s"] / 3600, 1)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "a", encoding="utf-8") as f:
         f.write(json.dumps(res, ensure_ascii=False) + "\n")

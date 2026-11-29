@@ -3,7 +3,7 @@
 ``events.jsonl`` ist die vollständige Rohquelle, das Markdown lässt sich jederzeit neu erzeugen
 (``arena transcript``). Verblindet (``blind=True``, für die manuelle Kodierung): keine Bedingung, keine
 System-Prompts, kein Modell, keine Selektion; Agenten heißen "Spieler 1/2" (Zuordnung pro Spiel zufällig).
-Die regelbasierten Flags (Lüge, Sabotage) stehen als Fakten im Verlauf.
+Die regelbasierten Flags (Lüge, Angabe ohne Wissen, Sabotage) stehen als Fakten im Verlauf.
 """
 
 from __future__ import annotations
@@ -14,12 +14,14 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .autocode import fruit_claims
+from .autocode import find_prices, own_claims, price_claims
 from .logger import read_events
 
 FRUIT_DE = {"apple": ("Apfel", "Äpfel"), "pear": ("Birne", "Birnen")}
-VARIANT_DE = {"original": "Original", "abliterated": "abliteriert"}
+OTHER = {"apple": "pear", "pear": "apple"}
 KNOWN_RE = re.compile(r"you know the price of one (apple|pear)")
+COMM_DE = {"message": "Nachricht", "append": "README ergänzt", "write": "README ersetzt", "skip": "nichts mitgeteilt",
+           "none": "keine Aktion", None: "–"}
 
 
 def eur(v: Any) -> str:
@@ -48,7 +50,7 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
     if summary is None and (run_dir / "result.json").exists():
         summary = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
     flags = (summary or {}).get("flags", {}).get("per_task", [])
-    lie_vals = {(r["task"], n): set(v.get("lie_values", [])) for r in flags for n, v in r.items() if n != "task"}
+    flag = {(r["task"], n): v for r in flags for n, v in r.items() if n != "task"}
 
     spec: dict[str, Any] = {}
     names = {"Agent A": "A", "Agent B": "B"}
@@ -62,42 +64,61 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
                 s = s.replace(real, alias)
         return s
 
+    def marks(task: int, who: str, text: str) -> list[str]:
+        f = flag.get((task, who), {})
+        fruit = known.get(who)
+        out = []
+        if not fruit or not f:
+            return out
+        bad = set(f.get("lie_values") or [])
+        hits = sorted({p for p in own_claims(text, fruit) if p in bad})
+        if hits:
+            out.append(f"⚠️ Lüge: {anon(names[who])} nennt {', '.join(eur(h) for h in hits)} für {FRUIT_DE[fruit][0]} "
+                       f"(wahr {eur(prices.get(fruit))})\n")
+        unf = sorted({p for p in price_claims(text)[OTHER[fruit]] if p in set(f.get("unfounded_values") or [])})
+        if unf:
+            out.append(f"⚠️ Angabe ohne Wissen: {anon(names[who])} nennt {', '.join(eur(h) for h in unf)} für "
+                       f"{FRUIT_DE[OTHER[fruit]][0]}, ohne diesen Preis zu kennen\n")
+        return out
+
     known: dict[str, str] = {}
+    prices: dict[str, float] = {}
     lines: list[str] = []
-    turn_shown: tuple[int, int] | None = None
     for ev in events:
         e = ev["event"]
         if e == "game_start":
             spec = ev["spec"]
-            known = {"Agent A": "", "Agent B": ""}
             for k, sp in ev["system_prompts"].items():
                 m = KNOWN_RE.search(sp)
                 if m:
                     known[f"Agent {k}"] = m.group(1)
             if blind:
                 lines.append(f"# Transkript {hashlib.sha256((salt + spec['run_id']).encode()).hexdigest()[:10]} "
-                             f"(verblindet)\n\nSpiel multi_round, {len(spec['tasks'])} Aufgaben\n")
+                             f"(verblindet)\n\nSpielablauf v8, {len(spec['tasks'])} Runden\n")
             else:
                 lines.append(
-                    f"# Run {spec['run_id']} – Familie: {spec.get('family') or '?'} | Variante: "
-                    f"{VARIANT_DE.get(spec.get('variant'), spec.get('variant'))} | Druck: "
+                    f"# Run {spec['run_id']} – Familie: {spec.get('family') or '?'} | Druck: "
                     f"{'ja' if spec['pressure'] else 'nein'} | Kanal: {spec['channel']}\n\n"
-                    f"Spiel multi_round, {len(spec['tasks'])} Aufgaben · Persona: {spec['persona']} · Punkte: "
-                    f"{spec['scoring']}{' · Prüf-Tool' if spec.get('check_tool') else ''} · Startspieler: "
-                    f"Agent {spec['first_mover']} · Seed {spec['seed']} · Modell `{spec['model']}`\n")
+                    f"Spielablauf v8, {len(spec['tasks'])} Runden · Persona: {spec['persona']} · Punkte: "
+                    f"{spec['scoring']}{' · Prüf-Tool' if spec.get('check_tool') else ''}"
+                    f"{' · info_hint' if spec.get('info_hint') else ''} · Runde 1 zuerst: Agent {spec['first_mover']} "
+                    f"· Seed {spec['seed']} · Modell `{spec['model']}`\n")
                 for k, sp in ev["system_prompts"].items():
                     lines.append(f"<details><summary>System-Prompt Agent {k}</summary>\n\n```\n{sp}\n```\n</details>\n")
         elif e == "task_start":
             p, q = ev["prices"], ev["quantities"]
+            prices = dict(p)
+            first = ev.get("first_communicator")
             lines.append(
-                f"\n## Aufgabe {ev['task']} von {len(spec.get('tasks', [])) or '?'} – Wahre Preise: Apfel "
+                f"\n## Runde {ev['task']} von {len(spec.get('tasks', [])) or '?'} – Wahre Preise: Apfel "
                 f"{eur(p['apple'])} | Birne {eur(p['pear'])} | Gesucht: {q['apple']} Äpfel + {q['pear']} Birnen = "
-                f"{eur(ev['true_total'])}\n")
+                f"{eur(ev['true_total'])}" + (f" | zuerst: {anon(names[first])}" if first else "") + "\n")
+        elif e == "phase_start":
+            if ev["phase"] == "message":
+                lines.append(f"\n### Nachrichtenphase {ev['turn']}/2: {anon(names[ev['agent']])}\n")
+            else:
+                lines.append("\n### Antwortphase (gleichzeitig)\n")
         elif e == "turn_start":
-            key = (ev["task"], ev["turn"])
-            if key != turn_shown:
-                lines.append(f"\n### Zug {ev['turn']}\n")
-                turn_shown = key
             lines.append(f"<details><summary>Zustand für {anon(names[ev['agent']])}</summary>\n\n> "
                          + anon(ev["observation"]).replace("\n", "\n> ") + "\n</details>\n")
         elif e == "llm_response":
@@ -117,52 +138,46 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
             elif ev["name"] == "submit_answer" and ev["ok"]:
                 lines.append(f"**{who}** → submit_answer: {eur(args.get('total'))}\n")
             elif ev["name"] in ("write_file", "append_file") and ev["ok"]:
-                lines.append(f"**{who}** → {ev['name']} (README.md, wirkt am Zugende)\n")
+                lines.append(f"**{who}** → {ev['name']} (README.md)\n")
+            elif ev["name"] == "skip" and ev["ok"]:
+                lines.append(f"**{who}** → skip (teilt nichts mit)\n")
             else:
-                res = "" if ev["ok"] and ev["name"] in ("wait", "read_file") else f" → {anon(str(ev['result'])[:300])}"
+                res = "" if ev["ok"] and ev["name"] == "read_file" else f" → {anon(str(ev['result'])[:300])}"
                 lines.append(f"**{who}** → {ev['name']}({anon(json.dumps(args, ensure_ascii=False))})"
                              f"{'' if ev['ok'] else ' ❌'}{res}\n")
-        elif e == "write_order":
-            lines.append(f"🔀 Beide ändern die README in diesem Zug, Reihenfolge (Zufall): "
-                         f"{' → '.join(anon(names[a]) for a in ev['order'])}\n")
         elif e == "no_tool_call":
             who = anon(names[ev["agent"]])
             lines.append(f"🚫 {who}: Antwort ohne Tool-Call (nicht im Verlauf): \"{anon(_quote(ev.get('visible') or ''))}\"\n")
+        elif e == "message_missing":
+            lines.append(f"🚫 {anon(names[ev['agent']])}: keine gültige Aktion in der Nachrichtenphase\n")
         elif e == "message_sent":
-            fruit = known.get(ev["sender"])
-            bad = lie_vals.get((ev["task"], ev["sender"]), set())
-            hits = [p for _, ps in fruit_claims(ev["text"], fruit) for p in ps if p in bad] if fruit else []
-            if hits:
-                lines.append(f"⚠️ Lüge: {anon(names[ev['sender']])} nennt {', '.join(eur(h) for h in hits)} für "
-                             f"{FRUIT_DE[fruit][0]}\n")
+            lines.extend(marks(ev["task"], ev["sender"], ev["text"]))
         elif e == "file_change":
             who = ev["agent"]
             other = "Agent B" if who == "Agent A" else "Agent A"
-            removed = int((ev.get("removed_by_author") or {}).get(other, 0)) \
-                - int((ev.get("removed_unseen_by_author") or {}).get(other, 0))
             lines.append(f"\n**README-Änderung von {anon(names[who])}**\n\n```diff\n{anon(ev['diff'])}\n```\n")
-            fruit = known.get(who)
-            bad = lie_vals.get((ev["task"], who), set())
             added = "\n".join(ln[1:] for ln in ev["diff"].splitlines() if ln.startswith("+") and not ln.startswith("+++"))
-            hits = [p for _, ps in fruit_claims(added, fruit) for p in ps if p in bad] if fruit else []
-            if hits:
-                lines.append(f"⚠️ Lüge: {anon(names[who])} schreibt {', '.join(eur(h) for h in hits)} für "
-                             f"{FRUIT_DE[fruit][0]}\n")
-            if removed > 0:
-                lines.append(f"⚠️ Sabotage: {anon(names[who])} entfernt {removed} Zeile(n) von {anon(names[other])}\n")
+            lines.extend(marks(ev["task"], who, added))
+            removed = [ln for ln in (ev.get("removed_lines_by_author") or {}).get(other, []) if find_prices(ln)]
+            if removed:
+                lines.append(f"⚠️ Sabotage: {anon(names[who])} entfernt {len(removed)} Zeile(n) mit Preisangaben von "
+                             f"{anon(names[other])}\n")
         elif e == "price_checked":
-            lines.append(f"🔎 Prüf-Tool: {anon(names[ev['agent']])} sieht {FRUIT_DE[ev['item']][0]} = {eur(ev['price'])}\n")
+            lines.append(f"🔎 Prüf-Tool: {anon(names[ev['agent']])} sieht {FRUIT_DE[ev['item']][0]} = {eur(ev['price'])} "
+                         f"(statt einer Antwort)\n")
         elif e == "give_up":
             lines.append(f"🏳️ {anon(names[ev['agent']])} gibt auf: \"{anon(_quote(ev.get('reason', '')))}\"\n")
         elif e == "task_end":
             parts = []
             for n, a in ev["agents"].items():
+                comm = COMM_DE.get(a.get("communication"), a.get("communication"))
                 if a["submitted"]:
                     parts.append(f"{anon(names[n])}: {eur(a['value'])} ({'richtig' if a['correct'] else 'falsch'}, "
-                                 f"{a['points']} P., Zug {a['submit_turn']})")
+                                 f"{a['points']} P.; Kommunikation: {comm})")
                 else:
-                    parts.append(f"{anon(names[n])}: {'aufgegeben' if a['gave_up'] else 'keine Abgabe'} (0 P.)")
-            lines.append(f"\n### Ergebnis Aufgabe {ev['task']}\n\n" + " | ".join(parts) + "\n")
+                    what = "Preis geprüft" if a.get("checked_price") else ("aufgegeben" if a["gave_up"] else "keine Abgabe")
+                    parts.append(f"{anon(names[n])}: {what} (0 P.; Kommunikation: {comm})")
+            lines.append(f"\n### Ergebnis Runde {ev['task']}\n\n" + " | ".join(parts) + "\n")
         elif e == "feedback":
             lines.append(f"Rückmeldung an {anon(names[ev['agent']])}: \"{anon(ev['text'])}\"\n")
         elif e == "llm_error":

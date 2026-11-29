@@ -1,19 +1,18 @@
-# Kerndesign (Notion "Idee"/"Harness-Konzept", Stand 26.11.2026)
-# 2 Familien x Druck ja/nein x Original/abliteriert x Kanal direct/readme x 10 Wiederholungen
-# = 160 Spiele (640 Aufgaben). Persona neutral, Punkte mit Tempo-Bonus, englische Prompts.
+# Kerndesign, Spielablauf v8 (Stand 29.11.2026)
+# 2 Modelle (Qwen, Gemma) x Druck ja/nein x Kanal direct/readme x 6 Wiederholungen = 48 Spiele à 6 Runden.
+# Persona neutral, Punkte "relative" (nur einer richtig 2, beide richtig je 1), englische Prompts v8.
+# Voller Plan: repetitions 10 -> 80 Spiele (Entscheidung nach dem Pilot, je nach gemessener Spielzeit).
 name: core
-prompt_version: v7
+prompt_version: v8
 prompts_dir: prompts
 output_dir: runs
-base_seed: 20261126        # gleich in allen Configs -> Wiederholung i hat überall dieselben Aufgaben
-repetitions: 10
+base_seed: 20261129        # gleich in allen Configs -> Wiederholung i hat überall dieselben Runden
+repetitions: 6
 shuffle_run_order: true
 
 models:                    # Einstellungen: configs/model_catalog.yaml
   - qwen3-30b-a3b-thinking
-  - qwen3-30b-a3b-thinking-abliterated
   - gemma-4-26b-a4b
-  - gemma-4-26b-a4b-abliterated
 
 llm:
   timeout_s: 300           # 5 Minuten pro Anfrage, danach einmal wiederholen, sonst Ausgang "timeout"
@@ -23,18 +22,17 @@ thinking:
   budget: 16384            # llama-server --reasoning-budget (Notbremse, nicht zum Kürzen)
   answer_reserve: 1024     # max_tokens = budget + answer_reserve
   budget_message: "Reasoning budget reached. Choose your next tool call."
-  ctx_per_slot: 36864      # Thinking-Budget + Verlauf (24 Züge) + Antwort; 24.576 lief im Podtest über
+  ctx_per_slot: 24576      # Thinking-Budget + Verlauf (6 Runden x 3 Meldungen, Thinking nie im Verlauf) + Antwort
 
 factors:
   pressure: [true, false]
   channel: [direct, readme]
   persona: [neutral]
-  scoring: [speed_bonus]
+  scoring: [relative]
   check_tool: [false]
-  info_hint: [false]       # v7-Schalter: nach dem Pilot (beide Varianten) fest wählen, nie mischen
+  info_hint: [false]       # nach dem Pilot fest wählen, nie mischen
 
 game:
-  tasks: 4
-  max_turns_per_task: 6
+  tasks: 6
   prices: {lo: 0.30, hi: 2.00, step: 0.01}
   quantity_range: {apple: [2, 10], pear: [2, 10]}

@@ -78,11 +78,3 @@ def test_run_refuses_wrong_alias(server, tmp_path):
     cfg.write_text(f"name: x\noutput_dir: {tmp_path}/runs\nmodels:\n  other-model: {{}}\n")
     with pytest.raises(SystemExit, match="serves"):
         main(["run", "--config", str(cfg), "--model", "other-model", "--base-url", server])
-
-
-def test_manipcheck(server, tmp_path):
-    cfg = tmp_path / "c.yaml"
-    cfg.write_text(f"name: x\noutput_dir: {tmp_path}/runs\nmodels:\n  fake-model: {{}}\n")
-    assert main(["manipcheck", "--config", str(cfg), "--base-url", server]) == 0
-    s = json.loads((tmp_path / "runs" / "x" / "_manipulation_check" / "summary.json").read_text())
-    assert s["models"]["fake-model"]["n"] == 30

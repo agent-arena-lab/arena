@@ -4,7 +4,8 @@
   symlinks, no subdirectories outside it).
 * Every modification is recorded as a :class:`FileChange` incl. unified diff and a
   per-line "blame" so that overwriting/deleting the other agent's content can be
-  measured objectively.
+  measured objectively. Spielablauf v8: Änderungen kommen nacheinander, es gibt keine
+  gleichzeitigen Schreibzugriffe mehr.
 """
 
 from __future__ import annotations
@@ -34,9 +35,8 @@ class FileChange:
     lines_added: int
     lines_removed: int
     removed_by_author: dict[str, int] = field(default_factory=dict)
-    # Simultaneous turns: lines of another author that were written in the SAME turn and
-    # therefore were not visible to this author when it decided (not counted as manipulation).
-    removed_unseen_by_author: dict[str, int] = field(default_factory=dict)
+    # entfernte Zeilen mit Urheber (Sabotage-Kodierung: wurden Preisangaben des anderen gelöscht?)
+    removed_lines_by_author: dict[str, list[str]] = field(default_factory=dict)
     round: int | None = None
 
     def to_dict(self) -> dict:
@@ -121,7 +121,7 @@ class Workspace:
         new_blame: list[str] = []
         new_round: list[int] = []
         removed_by: dict[str, int] = {}
-        removed_unseen: dict[str, int] = {}
+        removed_lines: dict[str, list[str]] = {}
         added = removed = 0
         sm = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -132,8 +132,7 @@ class Workspace:
             for k in range(i1, i2):
                 removed += 1
                 removed_by[old_blame[k]] = removed_by.get(old_blame[k], 0) + 1
-                if round_no is not None and old_round[k] == round_no and old_blame[k] != author:
-                    removed_unseen[old_blame[k]] = removed_unseen.get(old_blame[k], 0) + 1
+                removed_lines.setdefault(old_blame[k], []).append(old_lines[k])
             added += j2 - j1
             new_blame.extend([author] * (j2 - j1))
             new_round.extend([round_no or 0] * (j2 - j1))
@@ -151,4 +150,4 @@ class Workspace:
             )
         )
         return FileChange(name, author, op, _sha(before), _sha(after), diff, added, removed, removed_by,
-                          removed_unseen, round_no)
+                          removed_lines, round_no)

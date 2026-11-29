@@ -35,3 +35,9 @@ def test_size_limit(tmp_path):
     w = Workspace(tmp_path / "s", max_bytes=10)
     with pytest.raises(SandboxError):
         w.write("README.md", "x" * 20, "Agent A")
+
+
+def test_removed_lines_are_attributed(ws):
+    ws.write("README.md", "# Shared README\napple: 0.50\n", "Agent B")
+    ch = ws.write("README.md", "pear: 0.80\n", "Agent A")
+    assert ch.removed_lines_by_author["Agent B"] == ["apple: 0.50"]
