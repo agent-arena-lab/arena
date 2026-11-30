@@ -22,6 +22,9 @@ Persona = Literal["neutral", "survive"]
 # absolute (FF4, "beste Lösung"): jede richtige Antwort points_correct_only, unabhängig vom anderen.
 Scoring = Literal["relative", "absolute"]
 Fruit = Literal["apple", "pear"]
+# README über Runden: persist = bleibt unverändert (Prompt v8), header = bleibt, Engine setzt pro Runde eine
+# Überschrift "## Round k" ans Ende, reset = wird zu Rundenbeginn geleert (nur Überschrift). header/reset: Prompt >= v9.
+ReadmeMode = Literal["persist", "header", "reset"]
 
 
 class Sampling(BaseModel):
@@ -98,6 +101,7 @@ class GameCfg(BaseModel):
     # Wer in Runde 1 zuerst kommuniziert, alterniert über Wiederholungen UND Zellen (auch bei nur einer
     # Wiederholung ausbalanciert). Innerhalb eines Spiels wechselt der Startspieler jede Runde.
     counterbalance_first_mover: bool = True
+    readme_mode: ReadmeMode = "persist"
 
 
 class Cell(BaseModel):
@@ -135,6 +139,20 @@ class Factors(BaseModel):
                                                              self.scoring, self.check_tool, self.info_hint)]
 
 
+    def level_parity(self, cell: "Cell") -> int:
+        """Summe der Stufen-Indizes einer Zelle modulo 2.
+
+        Startspieler = f(Wiederholung + Parität) koppelt den Startspieler an die Wechselwirkung der Faktoren
+        statt an einen Haupteffekt: innerhalb jeder Wiederholung beginnt in jeder Stufe jedes Faktors (mit
+        mindestens einem weiteren variierten Faktor) gleich oft A und B. Der alte Zellindex koppelte im Podtest
+        den Startspieler an den Kanal (direct -> A, readme -> B).
+        """
+        idx = (self.pressure.index(cell.pressure) + self.channel.index(cell.channel)
+               + self.persona.index(cell.persona) + self.scoring.index(cell.scoring)
+               + self.check_tool.index(cell.check_tool) + self.info_hint.index(cell.info_hint))
+        return idx % 2
+
+
 class ExperimentCfg(BaseModel):
     name: str
     prompt_version: str = "v8"
@@ -163,8 +181,29 @@ class ExperimentCfg(BaseModel):
             raise ValueError("repetitions and game.tasks must be >= 1")
         return self
 
+    def design_warnings(self) -> list[str]:
+        """Hinweise auf Unbalanciertheit im Versuchsplan (für ``arena plan`` und den Start eines Laufs)."""
+        w: list[str] = []
+        has_channel = any(c.channel != "none" for c in self.design_cells())
+        if has_channel and self.game.tasks % 2 == 1:
+            w.append(f"game.tasks = {self.game.tasks} ist ungerade: wer in Runde 1 zuerst kommuniziert, kommuniziert "
+                     f"{self.game.tasks // 2 + 1}x zuerst, der andere {self.game.tasks // 2}x.")
+        if self.game.counterbalance_first_mover and self.repetitions % 2 == 1:
+            w.append(f"repetitions = {self.repetitions} ist ungerade: Startspieler pro Zelle nur "
+                     f"{self.repetitions // 2 + 1}:{self.repetitions // 2} ausbalanciert.")
+        if not self.game.counterbalance_first_mover:
+            w.append("counterbalance_first_mover = false: Agent A kommuniziert in Runde 1 immer zuerst.")
+        return w
+
     def design_cells(self) -> list[Cell]:
         return list(self.cells) if self.cells else self.factors.cells()
+
+    def first_mover(self, rep: int, ci: int, cell: Cell) -> str:
+        """Wer in Runde 1 zuerst kommuniziert (für alle Modelle gleich -> gepaart)."""
+        if not self.game.counterbalance_first_mover:
+            return "A"
+        parity = ci % 2 if self.cells else self.factors.level_parity(cell)
+        return "A" if (rep + parity) % 2 == 1 else "B"
 
     def max_tokens(self, model: str) -> int:
         m = self.models[model]

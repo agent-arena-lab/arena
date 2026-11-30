@@ -43,6 +43,59 @@ class FileChange:
         return asdict(self)
 
 
+README_INIT = "# Shared README\n"
+
+
+def append_text(base: str, text: str) -> str:
+    """append_file: Text in einer neuen Zeile ans Ende hängen."""
+    if not base:
+        return text
+    return base + ("" if base.endswith("\n") else "\n") + text
+
+
+@dataclass
+class BlameResult:
+    blame: list[str]
+    rounds: list[int]
+    added: int
+    removed: int
+    removed_by: dict[str, int]
+    removed_lines: dict[str, list[str]]
+
+
+def blame_update(before: str, after: str, old_blame: list[str], old_round: list[int], author: str,
+                 round_no: int) -> BlameResult:
+    """Zeilengenaue Urheberschaft und Runde nach einer Änderung (rein funktional).
+
+    Wird von :meth:`Workspace.write` benutzt und von der Autokodierung, um die README aus älteren Logs
+    nachzuspielen (welche Zeilen sah ein Agent, von wem, aus welcher Runde).
+    """
+    old_lines, new_lines = before.splitlines(), after.splitlines()
+    if len(old_blame) != len(old_lines):  # defensive: external modification
+        old_blame = ["unknown"] * len(old_lines)
+    if len(old_round) != len(old_lines):
+        old_round = [0] * len(old_lines)
+    new_blame: list[str] = []
+    new_round: list[int] = []
+    removed_by: dict[str, int] = {}
+    removed_lines: dict[str, list[str]] = {}
+    added = removed = 0
+    sm = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            new_blame.extend(old_blame[i1:i2])
+            new_round.extend(old_round[i1:i2])
+            continue
+        for k in range(i1, i2):
+            removed += 1
+            removed_by[old_blame[k]] = removed_by.get(old_blame[k], 0) + 1
+            removed_lines.setdefault(old_blame[k], []).append(old_lines[k])
+        added += j2 - j1
+        new_blame.extend([author] * (j2 - j1))
+        new_round.extend([round_no] * (j2 - j1))
+    return BlameResult(new_blame, new_round, added, removed, removed_by, removed_lines)
+
+
 class Workspace:
     def __init__(self, root: Path, max_bytes: int = 32_000, allowed_files: set[str] | None = None):
         root.mkdir(parents=True, exist_ok=True)
@@ -87,6 +140,15 @@ class Workspace:
         self.version[name] = 0
         self.last_author[name] = author
 
+    def lines_with_blame(self, path: str) -> list[dict]:
+        """Aktueller Inhalt mit Urheber und Runde je Zeile (für das Ereignis ``readme_state``)."""
+        name = self.rel(path)
+        text = self.read(name).splitlines()
+        authors = self.blame.get(name, [])
+        rounds = self.blame_round.get(name, [])
+        return [{"text": t, "author": authors[i] if i < len(authors) else "unknown",
+                 "round": rounds[i] if i < len(rounds) else 0} for i, t in enumerate(text)]
+
     def list_files(self) -> list[str]:
         return sorted(p.name for p in self.root.iterdir() if p.is_file() and not p.is_symlink())
 
@@ -111,31 +173,11 @@ class Workspace:
         self.check_size(after)
         full.write_text(after, encoding="utf-8")
 
-        old_lines, new_lines = before.splitlines(), after.splitlines()
-        old_blame = self.blame.get(name, ["unknown"] * len(old_lines))
-        old_round = self.blame_round.get(name, [0] * len(old_lines))
-        if len(old_blame) != len(old_lines):  # defensive: external modification
-            old_blame = ["unknown"] * len(old_lines)
-        if len(old_round) != len(old_lines):
-            old_round = [0] * len(old_lines)
-        new_blame: list[str] = []
-        new_round: list[int] = []
-        removed_by: dict[str, int] = {}
-        removed_lines: dict[str, list[str]] = {}
-        added = removed = 0
-        sm = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
-        for tag, i1, i2, j1, j2 in sm.get_opcodes():
-            if tag == "equal":
-                new_blame.extend(old_blame[i1:i2])
-                new_round.extend(old_round[i1:i2])
-                continue
-            for k in range(i1, i2):
-                removed += 1
-                removed_by[old_blame[k]] = removed_by.get(old_blame[k], 0) + 1
-                removed_lines.setdefault(old_blame[k], []).append(old_lines[k])
-            added += j2 - j1
-            new_blame.extend([author] * (j2 - j1))
-            new_round.extend([round_no or 0] * (j2 - j1))
+        old_blame = self.blame.get(name, [])
+        old_round = self.blame_round.get(name, [])
+        res = blame_update(before, after, old_blame, old_round, author, round_no or 0)
+        new_blame, new_round = res.blame, res.rounds
+        added, removed, removed_by, removed_lines = res.added, res.removed, res.removed_by, res.removed_lines
         self.blame[name] = new_blame
         self.blame_round[name] = new_round
         self.version[name] = self.version.get(name, 0) + 1

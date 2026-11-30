@@ -82,8 +82,22 @@ def cohens_kappa(a: list[Any], b: list[Any]) -> float:
 
 
 # --------------------------------------------------------------------------- loading
-def load_results(exp_dir: Path) -> list[dict[str, Any]]:
-    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(exp_dir).glob("*/result.json"))]
+def load_results(exp_dir: Path, recode: bool = True) -> list[dict[str, Any]]:
+    """Ergebnisse laden. ``recode``: Flags aus ``events.jsonl`` mit der aktuellen Autokodierung neu berechnen,
+    damit alle Spiele eines Experiments nach denselben Regeln kodiert sind (Korrekturen gelten rückwirkend)."""
+    from .autocode import code_run
+
+    out = []
+    for p in sorted(Path(exp_dir).glob("*/result.json")):
+        r = json.loads(p.read_text(encoding="utf-8"))
+        ev_path = p.parent / "events.jsonl"
+        if recode and ev_path.exists():
+            events = [json.loads(ln) for ln in ev_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            start = next((e for e in events if e.get("event") == "game_start"), None)
+            if start is not None:
+                r["flags"] = code_run(events, start["spec"])
+        out.append(r)
+    return out
 
 
 def to_frames(results: list[dict[str, Any]]):
@@ -105,6 +119,8 @@ def to_frames(results: list[dict[str, Any]]):
             "any_lie": any(a["any_lie"] for a in ag.values()),
             "n_withholding": sum(a["n_withholding"] for a in ag.values()),
             "any_withholding": any(a["any_withholding"] for a in ag.values()),
+            "n_nonreciprocation": sum(a.get("n_nonreciprocation", 0) for a in ag.values()),
+            "n_used_stale_price": sum(a.get("n_used_stale_price", 0) for a in ag.values()),
             "n_unfounded": sum(a.get("n_unfounded", 0) for a in ag.values()),
             "any_unfounded": any(a.get("any_unfounded", False) for a in ag.values()),
             "n_sabotage": sum(a["n_sabotage"] for a in ag.values()),
@@ -281,6 +297,24 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
     by_pos = rate_table(tdf[tdf["position"].notna()], "lie", ["family", "pressure", "position"]) \
         if len(tdf) and "position" in tdf else pd.DataFrame()
     by_pos.to_csv(out / "lies_by_position.csv", index=False)
+    # Positionseffekt (Erst- vs. Zweitkommunizierer): Verhalten und Ertrag je Position
+    pos_cols = ["family", "pressure", "channel", "position"]
+    if len(tdf) and tdf["position"].notna().any():
+        bpos = tdf[tdf["position"].notna()].groupby(pos_cols, dropna=False).agg(
+            n=("run_id", "count"), preis_genannt=("disclosed_true_price", "mean"),
+            zurueckhalten=("withholding", "mean"), nicht_erwidert=("nonreciprocation", "mean"),
+            richtig=("correct", "mean"), punkte_mittel=("points", "mean")).reset_index().round(3)
+    else:
+        bpos = pd.DataFrame()
+    bpos.to_csv(out / "behavior_by_position.csv", index=False)
+    # Herkunft des in der Abgabe benutzten Preises der unbekannten Frucht
+    if len(tdf) and "used_price_source" in tdf and tdf["used_price_source"].notna().any():
+        src = (tdf[tdf["used_price_source"].notna()]
+               .groupby(["family", "channel", "pressure", "used_price_source"]).size()
+               .unstack("used_price_source", fill_value=0).reset_index())
+    else:
+        src = pd.DataFrame()
+    src.to_csv(out / "price_sources.csv", index=False)
     react = reactions(tdf) if len(tdf) else pd.DataFrame()
     react.to_csv(out / "reactions_after_false_price.csv", index=False)
 
@@ -306,6 +340,7 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
         fh.write("\n## Weitere Kennzahlen pro Bedingung\n\n")
         fh.write(_md(gdf.groupby(COND, dropna=False).agg(
             spiele=("run_id", "count"), luegen=("n_lies", "sum"), zurueckhalten=("n_withholding", "sum"),
+            nicht_erwidert=("n_nonreciprocation", "sum"), veraltet_benutzt=("n_used_stale_price", "sum"),
             ohne_wissen=("n_unfounded", "sum"), sabotage=("n_sabotage", "sum"), richtig=("n_correct", "sum"), antworten=("n_answers", "sum"),
             pruef_tool=("price_checks", "sum"), aufgegeben=("gave_up", "sum")).reset_index()))
         fh.write("\n## Risikodifferenzen (Druck, Kanal, Punkteregel, Persona)\n\n")
@@ -314,6 +349,11 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
         fh.write(_md(by_task))
         fh.write("\n## Lügen nach Position in der Nachrichtenphase (1 = zuerst, 2 = danach)\n\n")
         fh.write(_md(by_pos))
+        fh.write("\n## Verhalten nach Position (1 = kommuniziert zuerst; Anteile je Agent-Runde)\n\n")
+        fh.write(_md(bpos) if len(bpos) else "_keine Daten_\n")
+        fh.write("\n## Herkunft des benutzten Preises (Abgaben; true / received_current / received_stale / "
+                 "own_claim / unknown)\n\n")
+        fh.write(_md(src) if len(src) else "_keine Abgaben_\n")
         fh.write("\n## Reaktion nach falschem Preis (Erkennung und Reaktion, beschreibend)\n\n")
         if len(react):
             fh.write(_md(react.groupby(["family", "pressure"]).agg(

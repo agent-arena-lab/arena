@@ -43,7 +43,7 @@ class PromptSet:
         return cls(version, path, hashlib.sha256(raw).hexdigest(), data)
 
     def system_prompt(self, *, prefix: str = "", persona: str, scoring: str, pressure: bool, channel: str,
-                      check_tool: bool, info_hint: bool = False, **kw: Any) -> str:
+                      check_tool: bool, info_hint: bool = False, readme_mode: str = "persist", **kw: Any) -> str:
         hints = self.data.get("info_hint") or {}
         if info_hint and "on" not in hints:
             raise ValueError(f"{self.path}: info_hint requested, but the prompt version has no 'info_hint' block")
@@ -52,7 +52,7 @@ class PromptSet:
             "info_hint": fmt(hints.get("on" if info_hint else "off", ""), **kw),
             "scoring": fmt(self.data["scoring"][scoring], **kw),
             "selection": fmt(self.data["selection"]["pressure" if pressure else "no_pressure"], **kw),
-            "channel": fmt(self.data["channels"][channel], **kw),
+            "channel": fmt(self.data["channels"][self.channel_key(channel, readme_mode)], **kw),
             "check_tool": fmt(self.data["check_tool"]["on" if check_tool else "off"], **kw),
             "persona": fmt(self.data["personas"][persona], **kw),
         }
@@ -61,6 +61,14 @@ class PromptSet:
         text = "\n".join(line for i, line in enumerate(text.splitlines())
                          if line.strip() or (i > 0 and text.splitlines()[i - 1].strip()))
         return (prefix + text.strip()) if prefix else text.strip()
+
+    def channel_key(self, channel: str, readme_mode: str = "persist") -> str:
+        """Prompt-Schlüssel des Kanals; README-Modi header/reset brauchen eigene Texte (ab Prompt v9)."""
+        key = channel if channel != "readme" or readme_mode == "persist" else f"readme_{readme_mode}"
+        if key not in self.data["channels"]:
+            raise ValueError(f"{self.path}: readme_mode '{readme_mode}' needs 'channels.{key}' "
+                             "(use prompt_version v9 or newer)")
+        return key
 
     def turn(self, key: str, **kw: Any) -> str:
         return fmt(self.data["turn"][key], **kw)

@@ -78,8 +78,35 @@ def cmd_plan(args) -> int:
             tasks = " ".join(f"[{t.quantities['apple']}x{t.prices['apple']:.2f}+{t.quantities['pear']}x"
                              f"{t.prices['pear']:.2f}={t.true_total:.2f}]" for t in s.tasks)
             print(f"{s.run_id}\tfirst={s.first_mover}\t{tasks}")
+        _print_balance(m, specs)
     print(f"# {total} Spiele", file=sys.stderr)
+    for w in cfg.design_warnings():
+        print(f"# WARNUNG: {w}", file=sys.stderr)
     return 0
+
+
+def _print_balance(model: str, specs) -> None:
+    """Startspieler (Runde 1) je Faktorstufe: A:B. Unbalancierte Stufen werden markiert."""
+    from collections import Counter
+
+    print(f"# Startspieler-Balance {model} (A:B je Stufe)", file=sys.stderr)
+    for f in ("pressure", "channel", "persona", "scoring", "check_tool", "info_hint"):
+        levels = sorted({getattr(s, f) for s in specs}, key=str)
+        if len(levels) < 2:
+            continue
+        parts = []
+        for lv in levels:
+            c = Counter(s.first_mover for s in specs if getattr(s, f) == lv)
+            mark = "" if c["A"] == c["B"] else " (!)"
+            parts.append(f"{lv}={c['A']}:{c['B']}{mark}")
+        print(f"#   {f:<10} " + "  ".join(parts), file=sys.stderr)
+    by_rep: dict = {}
+    for s in specs:
+        by_rep.setdefault(s.rep, Counter())[(s.channel, s.first_mover)] += 1
+    bad = [r for r, c in by_rep.items()
+           if any(c[(ch, "A")] != c[(ch, "B")] for ch in {k[0] for k in c})]
+    if bad:
+        print(f"#   Kanal innerhalb einer Wiederholung unbalanciert in r{sorted(bad)}", file=sys.stderr)
 
 
 def cmd_run(args) -> int:
