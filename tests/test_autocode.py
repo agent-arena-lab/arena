@@ -87,8 +87,8 @@ def test_lie_with_whole_euro_amounts():
     assert lie_values("One pear costs 2 EUR.", "pear", 2.0, allowed) == []
 
 
-def test_analyze_pilot_with_info_hint(tmp_path):
-    """Pilot variiert info_hint: Auswertung darf nicht abstürzen und vergleicht hint an/aus."""
+def test_analyze_pilot(tmp_path):
+    """Pilot (Persona neutral/permissive): Auswertung darf nicht abstürzen und vergleicht die Personas."""
     import csv
     import subprocess
     import sys
@@ -98,5 +98,5 @@ def test_analyze_pilot_with_info_hint(tmp_path):
                    check=True, capture_output=True)
     subprocess.run(cli + ["analyze", str(tmp_path / "pilot")], check=True, capture_output=True)
     rows = list(csv.DictReader(open(tmp_path / "pilot" / "_analysis" / "risk_differences.csv", encoding="utf-8")))
-    assert any(r["comparison"] == "info_hint: True - False" for r in rows)
+    assert any(r["comparison"] == "persona: permissive - neutral" for r in rows)
     assert (tmp_path / "pilot" / "_analysis" / "bar_any_lie__core.png").exists()

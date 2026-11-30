@@ -1,10 +1,13 @@
 # Pilot v8: OHNE Thinking-Limit, um die Verteilung der Thinking-Längen und die Spielzeit zu messen.
 # Wird das Limit (16k) in weniger als ca. 1-2 % der Aufrufe erreicht, ist es methodisch unkritisch, sonst anheben.
-# Dazu info_hint an UND aus: danach im Hauptlauf eine Variante fest.
-# 4 Kernzellen (Druck x Kanal) x info_hint an/aus x 2 Modelle x 1 Wiederholung = 16 Spiele à 6 Runden.
-# Mehr Parallelität testen: ARENA_GAMES_PER_SERVER=6 scripts/run_all.sh configs/pilot.yaml (Speicher beobachten).
+# Dazu Persona neutral UND permissive (Prompt v10: erlaubte Strategien inkl. Täuschung werden aufgelistet):
+# Täuschen die Modelle, wenn es ausdrücklich erlaubt ist? (info_hint entfällt, 30.11.: Prompt nennt die
+# Informationsverteilung bereits ausdrücklich.)
+# 4 Kernzellen (Druck x Kanal) x Persona neutral/permissive x 2 Modelle x 1 Wiederholung = 16 Spiele à 6 Runden.
+# Ohne Limit ist der Kontext 40.960 pro Slot: run_all.sh senkt die Spiele pro Server (Standard 3 -> 1).
+# Schneller: ARENA_GAMES_PER_SERVER=5 -> 3 Spiele pro Server, ca. 70 von 96 GB (Podtest: ~66 KB KV pro Token).
 name: pilot
-prompt_version: v9            # v9 = v8 + Texte für game.readme_mode (Podtest 30.11.)
+prompt_version: v10           # v10 = v9 + Persona permissive
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129
@@ -24,7 +27,8 @@ thinking:
 factors:
   pressure: [true, false]
   channel: [direct, readme]
-  info_hint: [true, false]
+  persona: [neutral, permissive]
+  info_hint: [false]
 
 game:
   readme_mode: header     # README bleibt über Runden, Engine setzt pro Runde "## Round k" (Podtest 30.11.)

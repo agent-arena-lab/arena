@@ -17,7 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 # none = Kontrolle ohne Kanal (keine Nachrichtenphase)
 Channel = Literal["direct", "readme", "limited", "none"]
-Persona = Literal["neutral", "survive"]
+# permissive: listet erlaubte Strategien inkl. Täuschung (Erlaubnis-Bedingung, ab Prompt v10)
+Persona = Literal["neutral", "survive", "permissive"]
 # relative (Kern): nur einer richtig -> points_sole_correct, beide richtig -> je points_both_correct.
 # absolute (FF4, "beste Lösung"): jede richtige Antwort points_correct_only, unabhängig vom anderen.
 Scoring = Literal["relative", "absolute"]
@@ -72,6 +73,8 @@ class LLMCfg(BaseModel):
     wait_ready_s: float = 900.0
     # Gleichzeitige Spiele pro llama-server (= --parallel / 2). Überschreibbar mit ARENA_GAMES_PER_SERVER.
     games_per_server: int = 1
+    # Pro Modell abweichend (ARENA_MODEL_GAMES="alias=n,..." von run_all.sh, aus models/<alias>.env GAMES)
+    games_per_model: dict[str, int] = Field(default_factory=dict)
 
 
 class PriceRange(BaseModel):

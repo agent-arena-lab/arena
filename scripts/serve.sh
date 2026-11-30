@@ -44,8 +44,6 @@ start() {
 
   local budget="${REASONING_BUDGET:-16384}"
   local msg="${REASONING_BUDGET_MESSAGE:-Reasoning budget reached. Choose your next tool call.}"
-  local slots=$(( 2 * GAMES_PER_SERVER ))
-  local ctx=$(( slots * CTX_PER_SLOT ))
   local help; help="$("$LLAMA_SERVER" --help 2>&1 || true)"
   local gpu="${GPU_IDS%%,*}"
   local total="$MODELS_PER_GPU"
@@ -58,6 +56,9 @@ start() {
     port=$(( LLM_BASE_PORT + i ))
     load_model_env "$model"
     [[ -n "$MODEL_PATH" ]] || die "kein GGUF für $model in $MODELS_DIR/$ALIAS (scripts/prepare_models.sh $model)"
+    local games; games="$(model_games "$model")"
+    local slots=$(( 2 * games ))
+    local ctx=$(( slots * CTX_PER_SLOT ))
     local args=(-c "$ctx" --parallel "$slots" -ngl 999 -fa on --jinja)
     local extra=(); read -r -a extra <<<"${EXTRA_ARGS:-}"
     args+=(${extra[@]+"${extra[@]}"} --reasoning-budget "$budget")
@@ -67,7 +68,7 @@ start() {
     [[ "$KV_TYPE" != f16 ]] && args+=(--cache-type-k "$KV_TYPE" --cache-type-v "$KV_TYPE")
     flags="${args[*]}"
     logf="$LOG_DIR/${ALIAS}_p${port}_$(date +%Y%m%d-%H%M%S).log"
-    log "Server $((i + 1))/${#models[@]}: $ALIAS auf GPU $gpu, Port $port ($flags)"
+    log "Server $((i + 1))/${#models[@]}: $ALIAS auf GPU $gpu, Port $port, $games Spiele gleichzeitig ($flags)"
     CUDA_VISIBLE_DEVICES="$gpu" nohup "$LLAMA_SERVER" -m "$MODEL_PATH" --alias "$ALIAS" \
       --host "$LLM_HOST" --port "$port" "${args[@]}" >"$logf" 2>&1 &
     echo "pid $!" >>"$PIDS"

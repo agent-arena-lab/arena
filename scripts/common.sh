@@ -51,10 +51,19 @@ retry() {
 load_model_env() {
   local name="$1" f="$ROOT_DIR/models/$1.env"
   [[ -f "$f" ]] || die "unknown model '$name' (no $f)"
-  unset ALIAS SRC_REPO GGUF_REPO GGUF_INCLUDE TYPE SIZE_GB SRC_GB MIN_RAM_GB EXTRA_ARGS NOTE
+  unset ALIAS SRC_REPO GGUF_REPO GGUF_INCLUDE TYPE SIZE_GB SRC_GB MIN_RAM_GB EXTRA_ARGS NOTE GAMES
   # shellcheck disable=SC1090
   source "$f"
   MODEL_PATH="$(find "$MODELS_DIR/$ALIAS" -maxdepth 3 -name "*${QUANT_TYPE}*.gguf" ! -name "*mmproj*" 2>/dev/null | sort | head -n1 || true)"
+}
+
+# Gleichzeitige Spiele eines Modells aus ARENA_MODEL_GAMES ("alias=n,alias=n", setzt run_all.sh), sonst global
+model_games() {
+  local pair
+  for pair in ${ARENA_MODEL_GAMES//,/ }; do
+    [[ "${pair%%=*}" == "$1" ]] && { echo "${pair#*=}"; return; }
+  done
+  echo "$GAMES_PER_SERVER"
 }
 
 all_models() { for f in "$ROOT_DIR"/models/*.env; do basename "$f" .env; done; }
@@ -74,7 +83,7 @@ sha256() { sha256sum "$@"; }
 # Setzt HW_PROFILE, HW_NAME, CUDA_ARCH, VRAM_GB, N_GPUS, GPU_IDS, MODELS_PER_GPU, GAMES_PER_SERVER, KV_TYPE,
 # CTX_PER_SLOT, MIN_TOK_S. Andere GPUs werden abgelehnt.
 detect_hardware() {
-  local keep_mpg="${MODELS_PER_GPU:-}" keep_gps="${GAMES_PER_SERVER:-}" keep_kv="${KV_TYPE:-}" keep_ctx="${CTX_PER_SLOT:-}"
+  local keep_mpg="${MODELS_PER_GPU:-}" keep_gps="${GAMES_PER_SERVER:-${ARENA_GAMES_PER_SERVER:-}}" keep_kv="${KV_TYPE:-}" keep_ctx="${CTX_PER_SLOT:-}"
   # shellcheck disable=SC1091
   source "$ROOT_DIR/hardware/rtxpro6000.env"
   HW_PROFILE=rtxpro6000

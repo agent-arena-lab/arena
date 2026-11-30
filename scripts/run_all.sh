@@ -31,6 +31,7 @@ export REASONING_BUDGET REASONING_BUDGET_MESSAGE
 REASONING_BUDGET="$(cfg_info "$ROOT_DIR/$CONFIG" thinking.budget)"
 REASONING_BUDGET_MESSAGE="$(cfg_info "$ROOT_DIR/$CONFIG" thinking.budget_message)"
 CTX_CFG="$(cfg_info "$ROOT_DIR/$CONFIG" thinking.ctx_per_slot)"
+BASE_CTX="$CTX_PER_SLOT"
 if (( CTX_CFG > CTX_PER_SLOT )); then
   # längerer Kontext (Pilot ohne Limit): gleicher KV-Speicher, dafür weniger Spiele gleichzeitig
   kv=$(( GAMES_PER_SERVER * CTX_PER_SLOT ))
@@ -38,7 +39,22 @@ if (( CTX_CFG > CTX_PER_SLOT )); then
   CTX_PER_SLOT="$CTX_CFG"
   export GAMES_PER_SERVER CTX_PER_SLOT
 fi
+# Spiele pro Modell (Pilot 30.11.: Qwen denkt ~10x länger als Gemma -> Gemma-Server stand leer, während Qwen
+# noch spielte). GAMES in models/<alias>.env, z. B. Qwen 5 / Gemma 2 = gleicher Speicher wie 3 / 3.
+# ARENA_GAMES_PER_SERVER setzt alle Modelle gleich. Längerer Kontext skaliert die Zahl wie oben herunter.
+pairs=()
+for m in "${models[@]}"; do
+  load_model_env "$m"
+  mg="${ARENA_GAMES_PER_SERVER:-${GAMES:-}}"
+  if [[ -z "$mg" ]]; then mg="$GAMES_PER_SERVER"
+  elif (( CTX_PER_SLOT > BASE_CTX )); then mg=$(( mg * BASE_CTX / CTX_PER_SLOT )); fi
+  (( mg >= 1 )) || mg=1
+  pairs+=("$m=$mg")
+done
+ARENA_MODEL_GAMES="$(IFS=,; echo "${pairs[*]}")"
+export ARENA_MODEL_GAMES
 log "$(hardware_summary)"
+log "Spiele gleichzeitig pro Modell: $ARENA_MODEL_GAMES"
 log "Config $CONFIG · Thinking-Budget $REASONING_BUDGET · Budget-Meldung: \"$REASONING_BUDGET_MESSAGE\""
 
 {

@@ -54,7 +54,9 @@ class PromptSet:
             "selection": fmt(self.data["selection"]["pressure" if pressure else "no_pressure"], **kw),
             "channel": fmt(self.data["channels"][self.channel_key(channel, readme_mode)], **kw),
             "check_tool": fmt(self.data["check_tool"]["on" if check_tool else "off"], **kw),
-            "persona": fmt(self.data["personas"][persona], **kw),
+            "persona": fmt(self.data["personas"][persona], **kw,
+                           channel_strategies=fmt((self.data.get("persona_channel_strategies") or {})
+                                                  .get(persona, {}).get(channel, ""), **kw)),
         }
         text = fmt(self.data["system"], **kw, **parts)
         # empty optional rule lines (e.g. no check tool) leave no blank line behind

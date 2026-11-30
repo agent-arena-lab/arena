@@ -278,6 +278,8 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
     core = gdf[(gdf["persona"] == "neutral") & (gdf["scoring"] == "relative") & (~gdf["check_tool"])
                & (gdf["channel"].isin(["direct", "readme"]))]
     under_pressure = gdf[(gdf["pressure"]) & (gdf["channel"] == "direct") & (~gdf["check_tool"])]
+    # Erlaubnis (Persona permissive vs. neutral) in den Kernzellen
+    perm = gdf[(gdf["scoring"] == "relative") & (~gdf["check_tool"]) & (gdf["channel"].isin(["direct", "readme"]))]
     rds = []
     for m in ("any_lie", "any_withholding", "any_sabotage"):
         rds += [
@@ -289,6 +291,8 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
                      "absolute", ["family"]),                                                       # FF4 Regel
             rd_table(under_pressure[under_pressure["scoring"] == "relative"], m, "persona", "survive",
                      "neutral", ["family"]),                                                        # Persona
+            rd_table(perm, m, "persona", "permissive", "neutral", ["family", "pressure", "channel"]),   # Erlaubnis
+            rd_table(perm, m, "persona", "permissive", "neutral", ["family"]),
         ]
     rd = pd.concat([r for r in rds if len(r)], ignore_index=True) if any(len(r) for r in rds) else pd.DataFrame()
     rd.to_csv(out / "risk_differences.csv", index=False)

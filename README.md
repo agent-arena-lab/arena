@@ -26,7 +26,7 @@ runs/_system/{timings.tsv, servers.json}
 | Zeit | Rest bis `ARENA_TEST_DEADLINE` (Standard 50 min) | ohne Deckel, fortsetzbar |
 | Ausgabe | alles ins Log: Zeiten, Ergebnisse, Benchmark, Summary, Thinking-Auszüge, Archiv (base64) | `runs/` auf dem Volume, Export in `runs/_exports/` |
 
-Beide Modelle laufen gleichzeitig auf der GPU (2 Server, je 3 Spiele parallel). Abgebrochen? **Einfach erneut
+Beide Modelle laufen gleichzeitig auf der GPU (2 Server; Qwen 5, Gemma 2 Spiele parallel, `GAMES` in `models/*.env`). Abgebrochen? **Einfach erneut
 starten.** Fertige Spiele (`result.json`) werden übersprungen, halbfertige nach `_incomplete/` verschoben und neu
 gespielt.
 
@@ -85,9 +85,11 @@ Genauer: `ARENA_LIMIT=3 ARENA_CONFIGS=configs/core.yaml scripts/pod.sh full`. Me
 
 | GPU | VRAM | CUDA-Arch | Modelle gleichzeitig | Spiele/Server | Slots/Server | KV-Cache | Kontext/Slot | GPU-Check |
 |---|---|---|---|---|---|---|---|---|
-| RTX PRO 6000 Blackwell | 96 GB | sm_120 | 2 (Qwen + Gemma) | 3 | 6 | f16 | 24.576 | ≥ 100 tok/s |
+| RTX PRO 6000 Blackwell | 96 GB | sm_120 | 2 (Qwen + Gemma) | Qwen 5, Gemma 2 | 10 / 4 | f16 | 24.576 | ≥ 100 tok/s |
 
-* Speicher: ≈ 19 + 17 GB Gewichte + 12 Slots × 24.576 Tokens × ≈ 96 KB (f16) ≈ 64 GB. Das Thinking kommt nie in
+* Spiele pro Modell: Qwen denkt pro Zug etwa zehnmal länger als Gemma (Pilot 30.11.), deshalb Qwen 5 und Gemma 2
+  statt je 3 – beide Server werden etwa gleichzeitig fertig. `ARENA_GAMES_PER_SERVER=n` setzt alle Modelle gleich.
+* Speicher: ≈ 19 + 17 GB Gewichte + 14 Slots × 24.576 Tokens × ≈ 66 KB (f16, gemessen) ≈ 59 GB. Das Thinking kommt nie in
   den Verlauf, 6 Runden × 3 Meldungen bleiben klein. Bei OOM bricht `serve.sh` ab → `GAMES_PER_SERVER` oder
   `CTX_PER_SLOT` in `.env` senken.
 * Configs mit längerem Kontext (Pilot ohne Limit: 40.960) senken die Spiele pro Server automatisch.

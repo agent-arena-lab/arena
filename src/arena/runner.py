@@ -265,7 +265,7 @@ def run_experiment(
                     raise SystemExit(f"llama-server at {url} serves {aliases}, but the run needs '{model}'. "
                                      "Start the server with --alias matching the model key.")
             info = client.server_info()
-            for _ in range(max(1, cfg.llm.games_per_server)):
+            for _ in range(max(1, cfg.llm.games_per_model.get(model, cfg.llm.games_per_server))):
                 workers.append((model, url, client, info))
 
     total = sum(len(q) for q in queues.values())

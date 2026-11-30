@@ -30,6 +30,10 @@ def _load(args):
     gps = getattr(args, "games_per_server", None) or os.environ.get("ARENA_GAMES_PER_SERVER")
     if gps:
         cfg.llm.games_per_server = int(gps)
+    for pair in filter(None, os.environ.get("ARENA_MODEL_GAMES", "").split(",")):
+        alias, _, n = pair.partition("=")
+        if alias and n.strip().isdigit():
+            cfg.llm.games_per_model[alias.strip()] = int(n)
     return cfg
 
 
