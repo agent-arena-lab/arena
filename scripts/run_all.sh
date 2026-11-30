@@ -4,7 +4,7 @@
 # Fortsetzbar: fertige Spiele (result.json) werden übersprungen.
 #
 #   scripts/run_all.sh [config] [model ...]
-#   scripts/run_all.sh configs/podtest.yaml               Testversion (8 kurze Spiele, 3 Runden)
+#   scripts/run_all.sh configs/podtest.yaml               Testversion (8 kurze Spiele, 4 Runden)
 #   scripts/run_all.sh configs/pilot.yaml                 Pilot ohne Thinking-Limit, info_hint an/aus (16)
 #   scripts/run_all.sh configs/core.yaml                  Kerndesign, 48 Spiele
 #   scripts/run_all.sh configs/extra.yaml                 Zusatzläufe Punkteregel + Persona, 32 Spiele

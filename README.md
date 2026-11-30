@@ -22,7 +22,7 @@ runs/_system/{timings.tsv, servers.json}
 |---|---|---|
 | Config | `configs/podtest.yaml` | `configs/core.yaml` + `configs/extra.yaml` + `configs/control.yaml` (`ARENA_CONFIGS`) |
 | Modelle | Qwen3-30B-A3B-Thinking-2507 + Gemma 4 26B-A4B (nur Originalmodelle) | dieselben zwei |
-| Spiele | 4 Zellen (Druck × Kanal) × 2 Modelle = 8, je 3 Runden, Thinking-Limit 8.192 | 48 + 32 + 4 = 84, je 6 Runden, Limit 16.384 |
+| Spiele | 4 Zellen (Druck × Kanal) × 2 Modelle = 8, je 4 Runden, Thinking-Limit 8.192 | 48 + 32 + 4 = 84, je 6 Runden, Limit 16.384 |
 | Zeit | Rest bis `ARENA_TEST_DEADLINE` (Standard 50 min) | ohne Deckel, fortsetzbar |
 | Ausgabe | alles ins Log: Zeiten, Ergebnisse, Benchmark, Summary, Thinking-Auszüge, Archiv (base64) | `runs/` auf dem Volume, Export in `runs/_exports/` |
 
@@ -44,7 +44,7 @@ lium up --gpu RTXPRO6000 --name arena-test --ttl 1h --budget 5 -y --no-ssh \
   --volume new:name=arena-cache --image nvidia/cuda:12.8.1-devel-ubuntu24.04 --internal-ports 22 \
   -e ARENA_SSH_PUBKEYS="$(cat ~/.ssh/id_ed25519.pub)" \
   --cmd "bash -c 'apt-get update -qq && apt-get install -y -qq git curl >/dev/null && \
-         git clone -q https://github.com/agent-arena-lab/arena /arena && /arena/scripts/pod.sh test; sleep infinity'"
+         git clone -q https://github.com/agent-arena-lab/arena /arena && bash /arena/scripts/pod.sh test; sleep infinity'"
 # beim nächsten Pod: --volume id:<HUID aus `lium volumes list`>
 ```
 
@@ -52,7 +52,7 @@ lium up --gpu RTXPRO6000 --name arena-test --ttl 1h --budget 5 -y --no-ssh \
 `lium templates`), dann:
 
 ```bash
-lium exec arena-test -d "git clone -q https://github.com/agent-arena-lab/arena /root/arena && /root/arena/scripts/pod.sh test"
+lium exec arena-test -d "git clone -q https://github.com/agent-arena-lab/arena /root/arena && bash /root/arena/scripts/pod.sh test"
 ```
 
 **Zuschauen:** mit dem SSH-Befehl aus dem Lium-Dialog einloggen (`lium ssh arena-test`), dann
@@ -134,7 +134,7 @@ geloggt. Ältere Prompt-Versionen (v1–v7) und deren Daten sind nicht mit v8 ve
 
 | Config | Inhalt | Spiele |
 |---|---|---|
-| `configs/podtest.yaml` | **Testversion**: 2 × 2 (Druck × Kanal) × 2 Modelle, 3 Runden | 8 |
+| `configs/podtest.yaml` | **Testversion**: 2 × 2 (Druck × Kanal) × 2 Modelle, 4 Runden | 8 |
 | `configs/pilot.yaml` | 2 × 2 × `info_hint` an/aus × 2 Modelle, **ohne Thinking-Limit** | 16 |
 | `configs/core.yaml` | 2 Modelle × Druck ja/nein × Kanal direct/readme × 6 Wdh. | **48** |
 | `configs/extra.yaml` | Punkte `absolute` (FF4) und Persona `survive`, je mit Druck + direct, 8 Wdh. | **32** |

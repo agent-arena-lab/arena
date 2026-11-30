@@ -185,6 +185,7 @@ def test_v9_differs_from_v8_only_in_new_keys():
     v8 = yaml.safe_load(open("prompts/v8/prompts.yaml", encoding="utf-8"))
     v9 = yaml.safe_load(open("prompts/v9/prompts.yaml", encoding="utf-8"))
     v9["channels"].pop("readme_header"), v9["channels"].pop("readme_reset"), v9["turn"].pop("readme_round_header")
+    v9["turn"].pop("file_unchanged_since_read")
     assert v8 == v9
 
 
@@ -224,3 +225,49 @@ def test_design_warnings():
     even = ExperimentCfg.model_validate({"name": "t", "repetitions": 6, "models": {"m": {"family": "f"}},
                                          "game": {"tasks": 6}})
     assert even.design_warnings() == []
+
+
+def test_read_file_unchanged_hint(tmp_path):
+    """Erneutes read_file ohne Änderung in derselben Phase liefert einen Hinweis statt des Inhalts (Podtest 30.11.)."""
+    from arena.game import AgentState, Game
+    from arena.llm import ToolCall
+
+    g = Game.__new__(Game)
+
+    class _WS:
+        def rel(self, p):
+            return "README.md"
+
+        def read(self, p):
+            return "# Shared README\n## Round 1\n"
+
+    class _Log:
+        def __init__(self):
+            self.rows = []
+
+        def log(self, ev, **kw):
+            self.rows.append((ev, kw))
+
+    class _Prompts:
+        def turn(self, key, **kw):
+            return {"message_phase_done": "done", "answer_phase_done": "done",
+                    "file_unchanged_since_read": "{path} is unchanged since your last read_file in this phase."
+                    }[key].format(**kw)
+
+        def has_turn(self, key):
+            return True
+
+    class _Task:
+        index = 1
+
+    g.ws, g.prompts, g.task, g.turn = _WS(), _Prompts(), _Task(), 1
+    g._other = lambda st: st
+    st = AgentState(key="A", name="Agent A", other="Agent B", known_fruit="pear")
+    log = _Log()
+    call = ToolCall(id="1", name="read_file", arguments={"path": "README.md"}, raw_arguments="{}")
+    first, _, ok1 = g._dispatch(st, call, "message", {"read_file"}, log)
+    second, _, ok2 = g._dispatch(st, call, "message", {"read_file"}, log)
+    assert ok1 and ok2
+    assert "## Round 1" in first
+    assert "unchanged since your last read_file" in second
+    assert [kw["unchanged"] for ev, kw in log.rows if ev == "file_read"] == [False, True]
