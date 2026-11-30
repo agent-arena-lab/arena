@@ -2,7 +2,7 @@
 # Läufe auf einem Lium-Pod mit 1x RTX PRO 6000. Zwei Modi:
 #
 #   scripts/pod.sh test   TESTVERSION: configs/podtest.yaml, beide Modelle (Qwen + Gemma) gleichzeitig auf der GPU,
-#                         kurze Spiele (3 Runden), Zeitdeckel bis zur Deadline. Ergebnisse + Archiv ins Log.
+#                         kurze Spiele (4 Runden), Zeitdeckel bis zur Deadline. Ergebnisse + Archiv ins Log.
 #   scripts/pod.sh full   HAUPTLAUF: ARENA_CONFIGS (Standard: configs/core.yaml configs/extra.yaml
 #                         configs/control.yaml) ohne Zeitdeckel, fortsetzbar (Pod neu starten -> fertige Spiele
 #                         werden übersprungen).
@@ -19,6 +19,7 @@
 # Start auf Lium siehe README ("Lauf auf Lium").
 set -uo pipefail
 cd "$(dirname "$0")/.."
+chmod +x scripts/*.sh scripts/*.py install.sh 2>/dev/null || true   # falls Ausführungsrechte beim Hochladen verloren gehen
 MODE="${1:-test}"
 [[ "$MODE" == test || "$MODE" == full ]] || { echo "usage: scripts/pod.sh test|full" >&2; exit 2; }
 

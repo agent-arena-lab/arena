@@ -127,6 +127,7 @@ class AgentState:
     file_changed_self: bool = False
     file_changed_other: bool = False
     pending_notes: list[str] = field(default_factory=list)  # Rückmeldung für den Beginn der nächsten Runde
+    last_read: str | None = None        # README-Inhalt beim letzten read_file in der laufenden Phase
     # Zähler (ganzes Spiel)
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -451,6 +452,7 @@ class Game:
     # ------------------------------------------------------------------ phases
     def _take_phase(self, st: AgentState, obs: str, phase: Phase, log: Any) -> None:
         st.messages.append({"role": "user", "content": obs})
+        st.last_read = None
         log.log("turn_start", agent=st.name, task=self.task.index, turn=self.turn, phase=phase, observation=obs)
         tools = tools_for(self.spec.channel, self.spec.check_tool, phase)
         allowed = tool_names(self.spec.channel, self.spec.check_tool, phase)
@@ -607,7 +609,14 @@ class Game:
                 content = self.ws.read(path)
             except SandboxError as exc:
                 return f"ERROR: {exc}", False, False
-            log.log("file_read", agent=st.name, path=path, task=self.task.index, turn=self.turn, phase=phase)
+            unchanged = st.last_read is not None and content == st.last_read
+            st.last_read = content
+            log.log("file_read", agent=st.name, path=path, task=self.task.index, turn=self.turn, phase=phase,
+                    unchanged=unchanged)
+            if unchanged:  # erneutes Lesen ohne Änderung: Hinweis statt Inhalt (Podtest 30.11.: 4x read_file)
+                return (self.prompts.turn("file_unchanged_since_read", path=path)
+                        if self.prompts.has_turn("file_unchanged_since_read")
+                        else f"{path} is unchanged since your last read_file in this phase."), False, True
             return content if content else "(empty file)", False, True
 
         # ---- Nachrichtenphase

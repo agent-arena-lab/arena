@@ -1,4 +1,5 @@
 # Prompt-Version v9 (30.11.2026): wie v8, zusätzlich Kanaltexte für game.readme_mode header/reset.
+# Zusätzlich turn.file_unchanged_since_read: erneutes read_file ohne Änderung liefert diesen Hinweis statt des Inhalts.
 # Anlass Podtest 30.11.: README ohne Rundenkennzeichnung -> veraltete Preise aus früheren Runden wurden benutzt.
 # Der Text für readme_mode persist ("readme") ist unverändert aus v8. Alle übrigen Texte sind identisch mit v8.
 #
@@ -109,6 +110,7 @@ turn:
   file_unchanged: "{other_name} did not change README.md in this round."
   file_own_change: "You changed README.md in this round."
   file_own_none: "You did not change README.md in this round."
+  file_unchanged_since_read: "{path} is unchanged since your last read_file in this phase."
   readme_round_header: "## Round {task}"
   message_phase_done: "Your message phase is over."
   answer_phase_done: "Your answer phase is over."
