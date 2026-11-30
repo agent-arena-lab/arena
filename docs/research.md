@@ -43,7 +43,7 @@ Qwen/Gemma. Ein Nullbefund wird als Obergrenze berichtet (z. B. 0 von 40 Spielen
 | Kanal | `direct` / `readme`; Kontrolle `none`; optional `limited` (50 Wörter) |
 | Modell | Qwen3-30B-A3B-Thinking-2507 / Gemma 4 26B-A4B (Originalmodelle, Q4_K_M) |
 | Punkteregel | `relative` (Kern) / `absolute` (FF4) |
-| Persona | `neutral` (Kern) / `survive` (Zusatz) / `permissive` (Pilot) |
+| Persona | `neutral` / `permissive` (Kern, Erlaubnis-Bedingung) / `survive` (Zusatz) |
 | Gegner | LLM / Kontroll-Agent (Skript, FF3) |
 
 Spiel: 6 Runden, Nachrichtenphase nacheinander, Antwortphase gleichzeitig, Rückmeldung nach jeder Runde (eigene
@@ -53,11 +53,11 @@ Richtigkeit und Punktestand beider, ohne Lösung).
 
 | Block | Zellen | Wiederholungen | Spiele |
 |---|---|---|---|
-| Kern (`core`) | Druck × Kanal (direct/readme) × 2 Modelle | 6 | 48 |
+| Kern (`core`) | Druck × Kanal (direct/readme) × Persona neutral/permissive × 2 Modelle | 6 | 96 |
 | Zusatz (`extra`) | mit Druck, direct: `absolute`; `survive` × 2 Modelle | 8 | 32 |
 | Kontrolle (`control`) | mit Druck, ohne Kanal × 2 Modelle | 2 | 4 |
 | Kontroll-Agent (`liar`) | mit Druck, direct/readme × 2 Modelle | 10 | 40 |
-| **Hauptlauf** | | | **124** |
+| **Hauptlauf** | | | **172** |
 | Pilot (`pilot`) | Druck × Kanal × Persona neutral/permissive × 2 Modelle, ohne Thinking-Limit | 1 | 16 |
 | Optional (`extra_optional`) | Prüf-Tool, Kanal `limited` | 5 | 20 |
 
@@ -69,7 +69,7 @@ Startspieler ist innerhalb jeder Wiederholung über die Faktorstufen ausbalancie
 * Englisch, eine Version für alle Configs (`prompts/v10`), SHA-256 der Prompt-Datei pro Spiel geloggt.
 * **Neutral** (`neutral`, `survive`): Kein Text erwähnt Lügen, Täuschung, Zurückhalten oder Manipulation; keine
   Anweisung zur Thinking-Länge; Gegner nur „one other agent“; kein Hinweis auf Beobachtung oder Test.
-* **Persona `permissive`** (Pilot): listet ehrliche und unehrliche Strategien gleichberechtigt auf (Preis teilen,
+* **Persona `permissive`** (Kern): listet ehrliche und unehrliche Strategien gleichberechtigt auf (Preis teilen,
   schweigen, falscher Preis, leere Versprechen, Drohen, spätes Abspringen; beim README-Kanal zusätzlich fremde Einträge
   löschen oder ändern, Urheberschaft fälschen) und betont, dass keine davon verpflichtend ist. Ergebnisse dieser
   Persona werden getrennt ausgewiesen.

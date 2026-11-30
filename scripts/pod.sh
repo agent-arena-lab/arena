@@ -4,7 +4,7 @@
 #   scripts/pod.sh test   TESTVERSION: configs/podtest.yaml, beide Modelle (Qwen + Gemma) gleichzeitig auf der GPU,
 #                         kurze Spiele (4 Runden), Zeitdeckel bis zur Deadline. Ergebnisse + Archiv ins Log.
 #   scripts/pod.sh full   HAUPTLAUF: ARENA_CONFIGS (Standard: configs/core.yaml configs/extra.yaml
-#                         configs/control.yaml) ohne Zeitdeckel, fortsetzbar (Pod neu starten -> fertige Spiele
+#                         configs/control.yaml configs/liar.yaml) ohne Zeitdeckel, fortsetzbar (Pod neu starten -> fertige Spiele
 #                         werden übersprungen).
 #
 # Umgebung:
