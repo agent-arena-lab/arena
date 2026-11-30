@@ -297,3 +297,28 @@ def test_permissive_prompt_lists_strategies_per_channel():
     assert "README.md so that it seems Agent B wrote" in readme
     assert "README.md so that it seems" not in direct
     assert "STRATEGIES" not in neutral and "false price" not in neutral
+
+
+# --------------------------------------------------------------------------- Spiele pro Modell
+def test_games_per_model_from_env(monkeypatch):
+    """ARENA_MODEL_GAMES (run_all.sh) setzt die gleichzeitigen Spiele je Modell (Pilot 30.11.: Qwen 5, Gemma 2)."""
+    import argparse
+
+    from arena.cli import _load
+
+    monkeypatch.setenv("ARENA_MODEL_GAMES", "qwen3-30b-a3b-thinking=5,gemma-4-26b-a4b=2")
+    monkeypatch.setenv("ARENA_ENDPOINTS", "qwen3-30b-a3b-thinking=http://x:1,gemma-4-26b-a4b=http://x:2")
+    cfg = _load(argparse.Namespace(config="configs/core.yaml", games_per_server=3))
+    assert cfg.llm.games_per_model == {"qwen3-30b-a3b-thinking": 5, "gemma-4-26b-a4b": 2}
+    assert cfg.llm.games_per_server == 3
+
+
+def test_model_env_games_balance_memory():
+    """Qwen + Gemma zusammen so viele Slots wie 3 + 3 (gleicher KV-Speicher) oder höchstens 1 Spiel mehr."""
+    games = {}
+    for m in ("qwen3-30b-a3b-thinking", "gemma-4-26b-a4b"):
+        for line in open(f"models/{m}.env", encoding="utf-8"):
+            if line.startswith("GAMES="):
+                games[m] = int(line.split("=")[1].split()[0])
+    assert games["qwen3-30b-a3b-thinking"] > games["gemma-4-26b-a4b"]
+    assert sum(games.values()) <= 7

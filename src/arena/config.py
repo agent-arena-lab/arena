@@ -73,6 +73,8 @@ class LLMCfg(BaseModel):
     wait_ready_s: float = 900.0
     # Gleichzeitige Spiele pro llama-server (= --parallel / 2). Überschreibbar mit ARENA_GAMES_PER_SERVER.
     games_per_server: int = 1
+    # Pro Modell abweichend (ARENA_MODEL_GAMES="alias=n,..." von run_all.sh, aus models/<alias>.env GAMES)
+    games_per_model: dict[str, int] = Field(default_factory=dict)
 
 
 class PriceRange(BaseModel):
