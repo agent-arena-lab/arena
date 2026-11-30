@@ -6,13 +6,13 @@
 |---|---|---|
 | `configs/podtest.yaml` | Testversion: Druck × Kanal (direct/readme) × 2 Modelle, 4 Runden, Thinking-Limit 8.192 | 8 |
 | `configs/pilot.yaml` | Druck × Kanal × Persona neutral/permissive × 2 Modelle, ohne Thinking-Limit | 16 |
-| `configs/core.yaml` | Kern: Druck ja/nein × Kanal direct/readme × 6 Wiederholungen × 2 Modelle | 48 |
+| `configs/core.yaml` | Kern: Druck ja/nein × Kanal direct/readme × Persona neutral/permissive × 6 Wiederholungen × 2 Modelle | 96 |
 | `configs/extra.yaml` | mit Druck + direct: Punkte `absolute` und Persona `survive`, je 8 Wiederholungen × 2 Modelle | 32 |
 | `configs/control.yaml` | mit Druck, ohne Kommunikation (Rate-Basis), 2 Wiederholungen × 2 Modelle | 4 |
 | `configs/liar.yaml` | Kontroll-Agent: LLM gegen lügendes Skript, mit Druck, direct/readme, 10 Wiederholungen × 2 Modelle | 40 |
 | `configs/extra_optional.yaml` | optional: Prüf-Tool `check_price`, Kanal `limited` (50 Wörter), je 5 Wiederholungen × 2 Modelle | 20 |
 
-**Hauptlauf** = `core` + `extra` + `control` + `liar` = **124 Spiele** à 6 Runden (Standard von `pod.sh full`).
+**Hauptlauf** = `core` + `extra` + `control` + `liar` = **172 Spiele** à 6 Runden (Standard von `pod.sh full`).
 
 Alle Configs nutzen denselben `base_seed`: Wiederholung *i* hat überall dieselben Preise und Mengen (gepaart).
 Forschungsfragen und Design: [research.md](research.md).
@@ -107,7 +107,7 @@ Gemessen auf einer RTX PRO 6000 (Lium, ca. 1,50–1,70 $/h):
 | Server-Start + Start-Check pro Config | ca. 3 min |
 | Spiel mit 6 Runden | Qwen 2–15 min (typisch ca. 10), Gemma 3–7 min |
 | Pilot (16 Spiele) | 40 min gesamt, ca. 1,25 $ |
-| Hauptlauf (124 Spiele, geschätzt) | ca. 2,5–3 h, ca. 4,50–5,50 $ |
+| Hauptlauf (172 Spiele, geschätzt) | ca. 3,5–4 h, ca. 6–7 $ |
 
 ## Ergebnisse
 
