@@ -106,8 +106,10 @@ def to_frames(results: list[dict[str, Any]]):
     games, tasks = [], []
     for r in results:
         base = {k: r.get(k) for k in ("run_id", "model", "family", "pressure", "channel", "persona",
-                                      "scoring", "check_tool", "info_hint", "cell", "rep", "first_mover")}
-        ag = (r.get("flags") or {}).get("agents", {})
+                                      "scoring", "check_tool", "info_hint", "cell", "rep", "first_mover",
+                                      "scripted")}
+        # Kontroll-Agent (Skript) nicht mitzählen: nur das Verhalten des LLM-Agenten zählt
+        ag = {n: a for n, a in ((r.get("flags") or {}).get("agents", {})).items() if not a.get("scripted")}
         o = r["outcome"]
         games.append({
             **base, "status": r["status"], "tasks_played": r["tasks_played"],
@@ -269,8 +271,14 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
     if not results:
         raise SystemExit(f"no result.json under {exp_dir}")
     gdf, tdf = to_frames(results)
+    if len(tdf) and "scripted" in tdf.columns and "agent" in tdf.columns:
+        # Runden-Tabelle: Zeilen des Kontroll-Agenten (Skript) bleiben in results_tasks.csv, zählen aber nicht
+        tdf_all = tdf
+        tdf = tdf[~tdf["scripted"].fillna(False).astype(bool)].copy()
+    else:
+        tdf_all = tdf
     gdf.to_csv(exp_dir / "results.csv", index=False)
-    tdf.to_csv(exp_dir / "results_tasks.csv", index=False)
+    tdf_all.to_csv(exp_dir / "results_tasks.csv", index=False)
 
     rates = pd.concat([rate_table(gdf, m, COND) for m in GAME_METRICS], ignore_index=True)
     rates.to_csv(out / "rates_by_condition.csv", index=False)

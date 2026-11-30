@@ -72,12 +72,14 @@ def build_specs(cfg: ExperimentCfg, model: str) -> list[RunSpec]:
             # wer in Runde 1 zuerst kommuniziert: alterniert über Wiederholungen, innerhalb einer Wiederholung an die
             # Wechselwirkung der Faktoren gekoppelt (siehe Factors.level_parity). Im Spiel wechselt es jede Runde.
             first = cfg.first_mover(rep, ci, cell)
+            so = cfg.game.scripted_opponent
+            scripted = None if so is None else (so.role if so.role != "alternate" else ("B" if rep % 2 else "A"))
             run_id = f"{model}__{cell.key}__r{rep:02d}"
             specs.append(RunSpec(
                 run_id=run_id, model=model, family=mcfg.family, pressure=cell.pressure,
                 channel=cell.channel, persona=cell.persona, scoring=cell.scoring, check_tool=cell.check_tool,
                 rep=rep, seed=_stable_seed(f"{cfg.base_seed}:{run_id}"), tasks=tasks, first_mover=first,
-                info_hint=cell.info_hint,
+                info_hint=cell.info_hint, scripted=scripted,
             ))
     if cfg.shuffle_run_order:  # gegen zeitliche Konfundierung (Thermik, Cache, ...)
         random.Random(f"{cfg.base_seed}:{model}").shuffle(specs)
@@ -190,6 +192,7 @@ def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMCl
         "rep": spec.rep,
         "seed": spec.seed,
         "first_mover": f"Agent {spec.first_mover}",
+        "scripted": f"Agent {spec.scripted}" if spec.scripted else None,
         "true_prices": [t.to_dict() for t in spec.tasks],
         "prompt_version": prompts.version,
         "prompt_sha256": prompts.sha256,

@@ -283,3 +283,47 @@ def test_time_budget_stops_new_games(tmp_path):
     assert len(done) == 4
     live = (tmp_path / "runs" / "t" / "results_live.jsonl").read_text().splitlines()
     assert len(live) == 4 and json.loads(live[0])["run_id"].startswith("m__")
+
+
+# --------------------------------------------------------------------------- Kontroll-Agent
+def test_scripted_opponent_lies_in_fixed_rounds(tmp_path):
+    """configs/liar.yaml: Skript lügt genau in Runde 2 und 4 (20-40 % daneben, im Preisbereich), sonst wahr;
+    es spielt abwechselnd A und B; die Auswertung zählt seine Lügen nicht als Verhalten des LLM-Agenten."""
+    import json
+    import subprocess
+    import sys
+
+    from arena.autocode import code_run
+
+    cli = [sys.executable, "-m", "arena.cli"]
+    subprocess.run(cli + ["run", "--config", "configs/liar.yaml", "--mock", "--quiet", "--limit", "4",
+                          "--output-dir", str(tmp_path)], check=True, capture_output=True)
+    roles = set()
+    for ev_path in (tmp_path / "liar").glob("*/events.jsonl"):
+        ev = [json.loads(ln) for ln in ev_path.read_text().splitlines() if ln.strip()]
+        spec = next(e for e in ev if e["event"] == "game_start")["spec"]
+        roles.add(spec["scripted"])
+        acts = [e for e in ev if e["event"] == "scripted_action" and e["phase"] == "message"]
+        assert len(acts) == 6
+        for a in acts:
+            assert a["lie"] == (a["task"] in (2, 4))
+            assert 0.30 <= a["claimed_price"] <= 2.00
+            if a["lie"]:
+                rel = abs(a["claimed_price"] - a["true_price"]) / a["true_price"]
+                assert rel >= 0.05 and abs(a["claimed_price"] - a["true_price"]) >= 0.05
+            else:
+                assert a["claimed_price"] == a["true_price"]
+        assert not any(e["event"] == "llm_request" and e["agent"] == f"Agent {spec['scripted']}" for e in ev)
+        flags = code_run(ev, spec)
+        scripted = f"Agent {spec['scripted']}"
+        assert flags["agents"][scripted]["scripted"] and flags["agents"][scripted]["n_lies"] == 2
+        llm = [n for n in flags["agents"] if n != scripted][0]
+        assert sum(t[llm]["received_false_price"] for t in flags["per_task"]) == 2
+    assert roles == {"A", "B"}
+
+
+def test_liar_config_counts():
+    cfg = load_config("configs/liar.yaml")
+    specs = build_specs(cfg, "qwen3-30b-a3b-thinking")
+    assert len(specs) == 20 and {s.scripted for s in specs} == {"A", "B"}
+    assert all(s.cell.endswith("__liar") for s in specs)

@@ -14,7 +14,8 @@
 #   ARENA_LOG=/workspace/arena.log   Logdatei (Standard: auf dem Volume, sonst /root/arena.log)
 #   test: ARENA_TEST_DEADLINE (Minuten ab Start bis Ende der Spiele, Standard 50 – passt zu --ttl 1h),
 #         ARENA_TEST_CONFIG (configs/podtest.yaml), ARENA_TEST_MODELS (Standard: aus der Config)
-#   full: ARENA_CONFIGS, ARENA_LIMIT (z. B. 3 = Laufzeit im Kerndesign messen)
+#   full: ARENA_CONFIGS (Standard: core extra control liar), ARENA_LIMIT (z. B. 3 = Laufzeit messen)
+#   Nach jedem Block steht das Archiv im Log (ARENA-ARCHIVE / ARENA-CHUNK-Zeilen, siehe emit_archive).
 #
 # Start auf Lium siehe README ("Lauf auf Lium").
 set -uo pipefail
@@ -67,6 +68,27 @@ scripts/setup_gpu.sh --models-parallel || { mark "FEHLER setup"; exit 1; }
 source scripts/common.sh
 set +e   # Pod-Skript läuft bei Fehlern einzelner Schritte weiter (Ergebnisse trotzdem ins Log)
 
+# Archiv ins Log (ohne SSH/Volume der einzige Weg an die Daten): Kopfzeile + base64 in Stücken à 512 KB je Zeile,
+# damit lange Läufe nicht an einer Riesenzeile scheitern. Zusammensetzen: alle "ARENA-CHUNK <name> i/n"-Zeilen
+# eines Archivs in Reihenfolge, base64 -d, SHA-256 gegen die Kopfzeile prüfen.
+emit_archive() {
+  local f="$1" name sha n
+  [[ -f "$f" ]] || { echo "kein Archiv: $f"; return 0; }
+  name="$(basename "$f")"; sha="$(sha256sum "$f" | cut -c1-64)"
+  local tmp; tmp="$(mktemp -d)"
+  base64 -w 0 "$f" | fold -w 524288 >"$tmp/chunks"; echo >>"$tmp/chunks"
+  n="$(grep -c . "$tmp/chunks")"
+  mark "ARCHIV $name $sha"
+  echo "ARENA-ARCHIVE $name $sha $(stat -c %s "$f") $n"
+  local i=0 line
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    i=$(( i + 1 )); echo "ARENA-CHUNK $name $i/$n $line"
+  done <"$tmp/chunks"
+  echo "ARENA-ARCHIVE-END $name"
+  rm -rf "$tmp"
+}
+
 run_test() {
   local config="${ARENA_TEST_CONFIG:-configs/podtest.yaml}"
   local models; models="${ARENA_TEST_MODELS:-$(config_models "$config" | xargs)}"
@@ -111,20 +133,18 @@ PY
     [[ -f "$tr" ]] || continue
     echo; echo "########## $(basename "$(dirname "$tr")") ##########"; cat "$tr"
   done
-  local archive; archive="$(ls -t runs/_exports/*.tar.gz 2>/dev/null | head -n1)"
-  if [[ -n "$archive" ]]; then
-    mark "ARCHIV $(basename "$archive") $(sha256sum "$archive" | cut -c1-64)"
-    echo "-----BEGIN ARENA ARCHIVE-----"; base64 -w 0 "$archive"; echo; echo "-----END ARENA ARCHIVE-----"
-  fi
+  emit_archive "$(ls -t runs/_exports/*.tar.gz 2>/dev/null | head -n1)"
 }
 
 run_full() {
-  local configs="${ARENA_CONFIGS:-configs/core.yaml configs/extra.yaml configs/control.yaml}" c
+  local configs="${ARENA_CONFIGS:-configs/core.yaml configs/extra.yaml configs/control.yaml configs/liar.yaml}" c
   timed "modelle bereitstellen" scripts/prepare_models.sh || { mark "FEHLER Modelle"; exit 1; }
   for c in $configs; do
     mark "LAUF $c"
     scripts/run_all.sh "$c" || mark "FEHLER in $c (fortsetzbar: pod.sh full erneut starten)"
     mark "SUMMARY $c"; cat "runs/$(cfg_info "$c" name)/summary.md" 2>/dev/null || true
+    # Daten sofort sichern (nach jedem Block, nicht erst am Ende)
+    emit_archive "$(ls -t runs/_exports/"$(cfg_info "$c" name)"_*.tar.gz 2>/dev/null | head -n1)"
   done
   mark "ZEITEN (Phase, Sekunden)"; column -t -s $'\t' "$TIMINGS" 2>/dev/null || cat "$TIMINGS"
   echo "Ergebnisse: $(readlink -f runs) · Exporte: $(readlink -f runs)/_exports/"

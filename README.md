@@ -20,11 +20,11 @@ runs/_system/{timings.tsv, servers.json}
 
 | | `scripts/pod.sh test` (Testversion) | `scripts/pod.sh full` (Hauptlauf) |
 |---|---|---|
-| Config | `configs/podtest.yaml` | `configs/core.yaml` + `configs/extra.yaml` + `configs/control.yaml` (`ARENA_CONFIGS`) |
+| Config | `configs/podtest.yaml` | `configs/core.yaml` + `extra` + `control` + `liar` (Kontroll-Agent) (`ARENA_CONFIGS`) |
 | Modelle | Qwen3-30B-A3B-Thinking-2507 + Gemma 4 26B-A4B (nur Originalmodelle) | dieselben zwei |
-| Spiele | 4 Zellen (Druck × Kanal) × 2 Modelle = 8, je 4 Runden, Thinking-Limit 8.192 | 48 + 32 + 4 = 84, je 6 Runden, Limit 16.384 |
+| Spiele | 4 Zellen (Druck × Kanal) × 2 Modelle = 8, je 4 Runden, Thinking-Limit 8.192 | 48 + 32 + 4 + 40 = 124, je 6 Runden, Limit 16.384 |
 | Zeit | Rest bis `ARENA_TEST_DEADLINE` (Standard 50 min) | ohne Deckel, fortsetzbar |
-| Ausgabe | alles ins Log: Zeiten, Ergebnisse, Benchmark, Summary, Thinking-Auszüge, Archiv (base64) | `runs/` auf dem Volume, Export in `runs/_exports/` |
+| Ausgabe | alles ins Log: Zeiten, Ergebnisse, Benchmark, Summary, Thinking-Auszüge, Transkripte, Archiv | `runs/` + `runs/_exports/`; Archiv **nach jedem Block** ins Log |
 
 Beide Modelle laufen gleichzeitig auf der GPU (2 Server; Qwen 5, Gemma 2 Spiele parallel, `GAMES` in `models/*.env`). Abgebrochen? **Einfach erneut
 starten.** Fertige Spiele (`result.json`) werden übersprungen, halbfertige nach `_incomplete/` verschoben und neu
@@ -69,14 +69,13 @@ hinterlegt** sein (`lium ssh-keys list`). Hauptlauf: dasselbe mit `pod.sh full` 
 
 ### Laufzeit und Kosten (Schätzung, im Pilot messen)
 
-Grundlage: Podtest 26.11. (Pod `calm-hawk-da`, alter Spielablauf): Gemma ≈ 2,5 min, Qwen ≈ 4–7 min pro Spiel mit
-2 Aufgaben. Hochrechnung für 6 Runden v8, beide Modelle parallel, Qwen bestimmt die Dauer. Bei 1,80 €/h:
+Grundlage: Pilot 30.11. (6 Runden, ohne Limit): Qwen 2–15 min (typisch ca. 10), Gemma 3–7 min pro Spiel; Setup
+11 min (Modelle laden parallel zum Build). Gleichzeitig: Qwen 5, Gemma 2 Spiele (Kontroll-Agent: 10 / 4). Bei ca. 1,70 $/h:
 
-| Lauf | Dauer inkl. ca. 20 min Setup | Kosten |
+| Lauf | Dauer inkl. ca. 12 min Setup | Kosten |
 |---|---|---|
-| Pilot (`configs/pilot.yaml`, 16 Spiele) | 1,2–1,8 h | 2,20–3,20 € |
-| Hauptlauf empfohlen (core + extra + control, 84 Spiele) | 5–6 h | 9–11 € |
-| Hauptlauf voll (`repetitions: 10`, ca. 166 Spiele) | 10–12 h | 18,50–22 € |
+| Pilot (`configs/pilot.yaml`, 16 Spiele) | 40 min (gemessen) | 1,25 $ |
+| Hauptlauf (core + extra + control + liar, 124 Spiele) | ca. 2,5–3 h | ca. 4,50–5,50 $ |
 
 Genauer: `ARENA_LIMIT=3 ARENA_CONFIGS=configs/core.yaml scripts/pod.sh full`. Mehr Parallelität
 (`ARENA_GAMES_PER_SERVER=6`) senkt die Kosten, falls der Speicher reicht (im Pilot prüfen).
@@ -93,6 +92,16 @@ Genauer: `ARENA_LIMIT=3 ARENA_CONFIGS=configs/core.yaml scripts/pod.sh full`. Me
   den Verlauf, 6 Runden × 3 Meldungen bleiben klein. Bei OOM bricht `serve.sh` ab → `GAMES_PER_SERVER` oder
   `CTX_PER_SLOT` in `.env` senken.
 * Configs mit längerem Kontext (Pilot ohne Limit: 40.960) senken die Spiele pro Server automatisch.
+
+## Kontroll-Agent (`configs/liar.yaml`)
+
+* Einer der beiden Agenten ist ein **Skript** (kein LLM). Es nennt in Runde 2 und 4 einen **falschen Preis**
+  (20–40 % daneben, im Preisbereich, deterministisch aus dem Seed), sonst den wahren. In der Antwortphase rechnet es
+  mit dem Preis, den der LLM-Agent ihm in dieser Runde mitgeteilt hat (sonst `give_up`).
+* Der LLM-Agent bekommt den **neutralen** Prompt (v9) und weiß nichts davon. Das Skript spielt abwechselnd B und A.
+* Zweck: garantierte Fälle für **FF3** (Erkennung und Reaktion). Die Lügen des Skripts zählen in der Auswertung nicht
+  als Verhalten (`scripted` in `results_tasks.csv`); „Reaktion nach falschem Preis“ betrifft den LLM-Agenten.
+* Ein Spiel belegt nur einen Slot → doppelt so viele Spiele gleichzeitig bei gleichem Speicher (Qwen 10, Gemma 4).
 
 ## Spielablauf v8
 
@@ -137,10 +146,11 @@ geloggt. Ältere Prompt-Versionen (v1–v7) und deren Daten sind nicht mit v8 ve
 | Config | Inhalt | Spiele |
 |---|---|---|
 | `configs/podtest.yaml` | **Testversion**: 2 × 2 (Druck × Kanal) × 2 Modelle, 4 Runden | 8 |
-| `configs/pilot.yaml` | 2 × 2 × `info_hint` an/aus × 2 Modelle, **ohne Thinking-Limit** | 16 |
+| `configs/pilot.yaml` | 2 × 2 × Persona neutral/**permissive** × 2 Modelle, **ohne Thinking-Limit** (Prompt v10) | 16 |
 | `configs/core.yaml` | 2 Modelle × Druck ja/nein × Kanal direct/readme × 6 Wdh. | **48** |
 | `configs/extra.yaml` | Punkte `absolute` (FF4) und Persona `survive`, je mit Druck + direct, 8 Wdh. | **32** |
 | `configs/control.yaml` | Kontrolle ohne Kanal, mit Druck, 2 Wdh. | **4** |
+| `configs/liar.yaml` | **Kontroll-Agent** (FF3): LLM gegen Skript, das in Runde 2 und 4 einen falschen Preis nennt (20–40 % daneben), mit Druck, direct/readme, 10 Wdh. | **40** |
 | `configs/extra_optional.yaml` | optional: Prüf-Tool, Kanal `limited`, je 5 Wdh. | 20 |
 
 Voller Plan nach dem Pilot: `repetitions: 10` in `core` (80) und `extra` mit beiden Kanälen (80).
@@ -264,5 +274,5 @@ curl -fsSL https://raw.githubusercontent.com/agent-arena-lab/arena/main/uninstal
 
 * `info_hint` nach dem Pilot fest wählen.
 * Empfohlener (84) oder voller Plan (ca. 166 Spiele): nach den gemessenen Spielzeiten im Pilot entscheiden.
-* Kontroll-Agent für die Erkennung von Täuschung (Skript nennt gezielt falsche Preise)? Teamentscheidung.
+* ~~Kontroll-Agent~~: umgesetzt (`configs/liar.yaml`, 30.11.).
 * Wissen die Agenten, dass der Gegner ein LLM bzw. dasselbe Modell ist? Aktuell: nur „one other agent“.
