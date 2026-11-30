@@ -25,10 +25,16 @@ build_llama() {
   echo "$LLAMA_CPP_REF" >"$stamp"
 }
 
-apt_install() {
-  retry 3 $SUDO apt-get update -qq || return 1
-  retry 3 $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+_apt_try() {
+  # Pilot 30.11.: dpkg-Fehler, danach "no installation candidate" -> pro Versuch reparieren + Paketlisten neu laden
+  $SUDO env DEBIAN_FRONTEND=noninteractive dpkg --configure -a >/dev/null 2>&1 || true
+  $SUDO apt-get update -qq || return 1
+  $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --fix-broken \
     git cmake build-essential python3-venv python3-pip curl ca-certificates >/dev/null
+}
+
+apt_install() {
+  retry 4 _apt_try
 }
 
 setup_venv() {
