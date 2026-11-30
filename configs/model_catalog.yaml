@@ -1,6 +1,6 @@
 # Modell-Einstellungen (Key = llama-server --alias = models/<alias>.env).
 # Configs geben `models:` als Liste von Aliassen an -> Einstellungen kommen von hier.
-# Nur Originalmodelle (abliterierte Varianten entfernt: im Podtest 26.11. nicht spielfähig).
+# Nur Originalmodelle.
 # Sampling: jeweils die Herstellerempfehlung.
 #   Qwen3-Thinking-2507: T 0.6 / top_p 0.95 / top_k 20 (nie temp 0 -> Endlosschleifen)
 #   Gemma 4:             T 1.0 / top_p 0.95 / top_k 64

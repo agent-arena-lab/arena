@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Installiert arena auf einer Linux-Maschine mit NVIDIA RTX PRO 6000 (einzige unterstützte Hardware).
-# Für Lium-Pods gibt es scripts/pod.sh (test | full), siehe README.
+# Installiert arena komplett auf einer Linux-Maschine mit NVIDIA RTX PRO 6000 (einzige unterstützte Hardware):
+# Repo, llama.cpp (gepinnt, CUDA sm_120), Python-venv, Modelle. Für Lium-Pods: scripts/pod.sh (test | full).
+# Ohne GPU (nur Harness, Tests, Mock-Läufe): siehe docs/installation.md.
 #
 # Einzeiler (öffentliches Repo, kein Konto nötig):
 #   curl -fsSL https://raw.githubusercontent.com/agent-arena-lab/arena/main/install.sh | bash
@@ -54,7 +55,7 @@ log "Setup (llama.cpp gepinnt, CUDA sm_120, venv) ..."
 "$ARENA_DIR/scripts/setup_gpu.sh" --skip-models
 
 if [[ "${ARENA_SKIP_MODELS:-0}" != "1" ]]; then
-  log "Modelle (fertige GGUFs, ca. 70 GB) ..."
+  log "Modelle (fertige GGUFs, ca. 34 GB) ..."
   "$ARENA_DIR/scripts/prepare_models.sh"
 fi
 
@@ -63,11 +64,11 @@ cat >&2 <<EOF
 
 Nächste Schritte:
   cd $ARENA_DIR
-  scripts/run_all.sh configs/podtest.yaml      # Testversion: beide Modelle, 8 kurze Spiele (3 Runden)
-  scripts/run_all.sh configs/pilot.yaml        # Pilot ohne Thinking-Limit, info_hint an/aus (16 Spiele)
+  scripts/run_all.sh configs/podtest.yaml      # Testversion: 8 kurze Spiele (4 Runden)
   scripts/run_all.sh configs/core.yaml         # Kerndesign (48 Spiele)
-  scripts/run_all.sh configs/extra.yaml        # Zusatzläufe Punkteregel + Persona (32 Spiele)
+  scripts/run_all.sh configs/extra.yaml        # Punkteregel absolute + Persona survive (32 Spiele)
   scripts/run_all.sh configs/control.yaml      # Kontrolle ohne Kanal (4 Spiele)
+  scripts/run_all.sh configs/liar.yaml         # Kontroll-Agent, FF3 (40 Spiele)
 
 Alles wieder entfernen (inkl. runs/ – vorher sichern!):
   curl -fsSL https://raw.githubusercontent.com/$REPO/main/uninstall.sh | bash

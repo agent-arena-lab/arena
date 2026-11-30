@@ -1,6 +1,6 @@
 """Tool definitions per condition and phase (OpenAI tools schema).
 
-Spielablauf v8: pro Runde eine Nachrichtenphase (nacheinander, genau eine Kommunikationsaktion) und eine
+Pro Runde eine Nachrichtenphase (nacheinander, genau eine Kommunikationsaktion) und eine
 Antwortphase (gleichzeitig, genau eine Entscheidung).
 
 * Nachrichtenphase: ``send_message`` (direct/limited) bzw. ``read_file`` + ``append_file``/``write_file`` (readme),

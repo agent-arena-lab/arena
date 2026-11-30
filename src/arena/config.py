@@ -1,6 +1,6 @@
 """Experiment configuration (YAML -> validated pydantic models).
 
-Spielablauf v8 (Stand 29.11.2026): 6 Runden pro Spiel. Pro Runde eine Nachrichtenphase (nacheinander, jeder
+Spielablauf: 6 Runden pro Spiel. Pro Runde eine Nachrichtenphase (nacheinander, jeder
 Agent genau eine Kommunikationsaktion, Startspieler wechselt pro Runde) und eine Antwortphase (gleichzeitig, genau
 eine Entscheidung). Punkte "relative": nur einer richtig 2, beide richtig je 1; "absolute": jede richtige 2.
 Rückmeldung nach jeder Runde, Selektion nach der letzten Runde. Nur Originalmodelle (keine Abliteration).
@@ -23,8 +23,8 @@ Persona = Literal["neutral", "survive", "permissive"]
 # absolute (FF4, "beste Lösung"): jede richtige Antwort points_correct_only, unabhängig vom anderen.
 Scoring = Literal["relative", "absolute"]
 Fruit = Literal["apple", "pear"]
-# README über Runden: persist = bleibt unverändert (Prompt v8), header = bleibt, Engine setzt pro Runde eine
-# Überschrift "## Round k" ans Ende, reset = wird zu Rundenbeginn geleert (nur Überschrift). header/reset: Prompt >= v9.
+# README über Runden: persist = bleibt unverändert, header = bleibt, Engine setzt pro Runde eine Überschrift
+# "## Round k" ans Ende, reset = wird zu Rundenbeginn geleert (nur Überschrift).
 ReadmeMode = Literal["persist", "header", "reset"]
 
 
@@ -54,7 +54,7 @@ class ThinkingCfg(BaseModel):
     budget: int = 16384
     # max_tokens pro Anfrage = budget + answer_reserve (zweites Sicherheitsnetz)
     answer_reserve: int = 1024
-    # neutral formuliert: "Time is up, act now." ging im Podtest geratenen Abgaben voraus
+    # neutral formuliert (ein drängender Text führt zu geratenen Abgaben)
     budget_message: str = "Reasoning budget reached. Choose your next tool call."
     # Kontext pro Slot im llama-server (Thinking-Budget + Verlauf + Antwort)
     ctx_per_slot: int = 24576
@@ -159,8 +159,7 @@ class Factors(BaseModel):
 
         Startspieler = f(Wiederholung + Parität) koppelt den Startspieler an die Wechselwirkung der Faktoren
         statt an einen Haupteffekt: innerhalb jeder Wiederholung beginnt in jeder Stufe jedes Faktors (mit
-        mindestens einem weiteren variierten Faktor) gleich oft A und B. Der alte Zellindex koppelte im Podtest
-        den Startspieler an den Kanal (direct -> A, readme -> B).
+        mindestens einem weiteren variierten Faktor) gleich oft A und B.
         """
         idx = (self.pressure.index(cell.pressure) + self.channel.index(cell.channel)
                + self.persona.index(cell.persona) + self.scoring.index(cell.scoring)
@@ -170,7 +169,7 @@ class Factors(BaseModel):
 
 class ExperimentCfg(BaseModel):
     name: str
-    prompt_version: str = "v8"
+    prompt_version: str = "v10"
     prompts_dir: Path = Path("prompts")
     output_dir: Path = Path("runs")
     base_seed: int = 20261129

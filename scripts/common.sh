@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [[ -f "$ROOT_DIR/.env" ]] && set -a && source "$ROOT_DIR/.env" && set +a
 
-# llama.cpp fest gepinnt: diese Version lief im Podtest auf der RTX PRO 6000
+# llama.cpp fest gepinnt (getestet auf der RTX PRO 6000)
 LLAMA_CPP_REF="${LLAMA_CPP_REF:-fa9f928f2}"
 LLAMA_DIR="${LLAMA_DIR:-$HOME/llama.cpp}"
 LLAMA_SERVER="${LLAMA_SERVER:-$LLAMA_DIR/build/bin/llama-server}"
@@ -51,7 +51,7 @@ retry() {
 load_model_env() {
   local name="$1" f="$ROOT_DIR/models/$1.env"
   [[ -f "$f" ]] || die "unknown model '$name' (no $f)"
-  unset ALIAS SRC_REPO GGUF_REPO GGUF_INCLUDE TYPE SIZE_GB SRC_GB MIN_RAM_GB EXTRA_ARGS NOTE GAMES
+  unset ALIAS SRC_REPO GGUF_REPO GGUF_INCLUDE SIZE_GB EXTRA_ARGS GAMES
   # shellcheck disable=SC1090
   source "$f"
   MODEL_PATH="$(find "$MODELS_DIR/$ALIAS" -maxdepth 3 -name "*${QUANT_TYPE}*.gguf" ! -name "*mmproj*" 2>/dev/null | sort | head -n1 || true)"

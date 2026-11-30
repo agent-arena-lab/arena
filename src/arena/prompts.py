@@ -39,7 +39,7 @@ class PromptSet:
         data = yaml.safe_load(raw.decode("utf-8"))
         missing = [k for k in REQUIRED_KEYS if k not in data]
         if missing:
-            raise ValueError(f"{path}: missing keys {missing} (Spielablauf v8 braucht prompts v8)")
+            raise ValueError(f"{path}: missing keys {missing} (Prompt-Datei unvollständig)")
         return cls(version, path, hashlib.sha256(raw).hexdigest(), data)
 
     def system_prompt(self, *, prefix: str = "", persona: str, scoring: str, pressure: bool, channel: str,
@@ -65,11 +65,11 @@ class PromptSet:
         return (prefix + text.strip()) if prefix else text.strip()
 
     def channel_key(self, channel: str, readme_mode: str = "persist") -> str:
-        """Prompt-Schlüssel des Kanals; README-Modi header/reset brauchen eigene Texte (ab Prompt v9)."""
+        """Prompt-Schlüssel des Kanals; README-Modi header/reset brauchen eigene Texte ."""
         key = channel if channel != "readme" or readme_mode == "persist" else f"readme_{readme_mode}"
         if key not in self.data["channels"]:
             raise ValueError(f"{self.path}: readme_mode '{readme_mode}' needs 'channels.{key}' "
-                             "(use prompt_version v9 or newer)")
+                             "(prompt file too old)")
         return key
 
     def turn(self, key: str, **kw: Any) -> str:

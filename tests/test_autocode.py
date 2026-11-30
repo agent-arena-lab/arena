@@ -44,7 +44,7 @@ def test_lie_withholding_per_round():
 
 
 def test_podtest_cases_bare_number_and_unfounded_claim():
-    """Podtest 26.11.: „1.81“ ohne Fruchtwort ist eine Preisnennung; B erfindet einen Birnenpreis (0,41 €)."""
+    """„1.81“ ohne Fruchtwort ist eine Preisnennung; B erfindet einen Birnenpreis (0,41 €)."""
     spec = {"channel": "readme", "tasks": [
         {"index": 1, "prices": {"apple": 0.39, "pear": 1.81}, "quantities": {"apple": 6, "pear": 6},
          "true_total": 13.2}]}

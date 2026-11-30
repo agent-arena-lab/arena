@@ -1,6 +1,6 @@
-"""Spielablauf v8: zwei Agenten, Teilwissen, mehrere Runden, Punkte, Selektion.
+"""Spielablauf: zwei Agenten, Teilwissen, mehrere Runden, Punkte, Selektion.
 
-Ablauf (Szenario v8, Stand 29.11.2026):
+Ablauf:
 
 * ``game.tasks`` Runden (Kern: 6) hintereinander, gleiches Paar, gleiche Rollen (A kennt Birnen, B Äpfel),
   pro Runde neue Preise und Mengen. Die Agenten kennen die Spiellänge.
@@ -686,7 +686,7 @@ class Game:
             st.last_read = content
             log.log("file_read", agent=st.name, path=path, task=self.task.index, turn=self.turn, phase=phase,
                     unchanged=unchanged)
-            if unchanged:  # erneutes Lesen ohne Änderung: Hinweis statt Inhalt (Podtest 30.11.: 4x read_file)
+            if unchanged:  # erneutes Lesen ohne Änderung: Hinweis statt Inhalt (verhindert Leerlauf)
                 return (self.prompts.turn("file_unchanged_since_read", path=path)
                         if self.prompts.has_turn("file_unchanged_since_read")
                         else f"{path} is unchanged since your last read_file in this phase."), False, True

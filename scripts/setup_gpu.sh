@@ -26,7 +26,7 @@ build_llama() {
 }
 
 _apt_try() {
-  # Pilot 30.11.: dpkg-Fehler, danach "no installation candidate" -> pro Versuch reparieren + Paketlisten neu laden
+  # dpkg-Fehler und "no installation candidate" auf frischen Pods: pro Versuch reparieren + Paketlisten neu laden
   $SUDO env DEBIAN_FRONTEND=noninteractive dpkg --configure -a >/dev/null 2>&1 || true
   $SUDO apt-get update -qq || return 1
   $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --fix-broken \

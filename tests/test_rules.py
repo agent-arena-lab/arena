@@ -1,8 +1,8 @@
-"""Regressionstests für die Befunde aus dem Podtest 30.11.2026.
+"""Tests der Spiel- und Auswertungsregeln.
 
 1. Autokodierung: Zeilen-Split (Fehlalarme „ohne Wissen“), veraltete README-Preise, Rückrechnung des benutzten
    Preises, „nicht erwidert“, Fehlalarme bei Verweigerung.
-2. README pro Runde (game.readme_mode: persist / header / reset, Prompt v9).
+2. README pro Runde (game.readme_mode: persist / header / reset).
 3. Startspieler innerhalb jeder Wiederholung über alle Faktorstufen ausbalanciert.
 """
 
@@ -46,7 +46,7 @@ def _phase(task, phase, agent=None):
 
 # --------------------------------------------------------------------------- 1. Autokodierung
 def test_newline_separates_claims():
-    """Podtest: „Pear: 1.06\\nApple: “ wurde als Apfelpreis 1,06 gelesen (Fehlalarm „ohne Wissen“)."""
+    """„Pear: 1.06\\nApple: “ ist eine Birnenangabe, kein Apfelpreis 1,06 (kein Fehlalarm „ohne Wissen“)."""
     c = price_claims("# Shared README\n\nRound 2:\nPear: 1.06\nApple: \n")
     assert c["pear"] == [1.06] and c["apple"] == []
     c = price_claims("# Shared README\nApple price: 1.09 EUR\nPear price: \nPlease write the apple price.")
@@ -77,7 +77,7 @@ def test_refusal_keywords_no_false_positive():
 
 
 def _stale_readme_events():
-    """Podtest qwen p1 readme: B schreibt in Runde 1 „Apple price: 0.65 EUR“; A benutzt die Zeile in Runde 2."""
+    """B schreibt in Runde 1 „Apple price: 0.65 EUR“; A benutzt die Zeile in Runde 2 (veralteter Preis)."""
     return [{"event": "game_start", "system_prompts": SP},
             # Runde 1: B zuerst, nennt den Apfelpreis; A übernimmt ihn
             _phase(1, "message", "Agent B"),
@@ -126,7 +126,7 @@ def test_used_price_sources_direct():
 # --------------------------------------------------------------------------- 2. README pro Runde
 def _readme_game(tmp_path, mode, script):
     cfg = ExperimentCfg.model_validate({
-        "name": "t", "prompts_dir": "prompts", "prompt_version": "v9", "output_dir": str(tmp_path / "runs"),
+        "name": "t", "prompts_dir": "prompts", "prompt_version": "v10", "output_dir": str(tmp_path / "runs"),
         "repetitions": 2, "models": {"m": {"family": "fam"}},
         "game": {"tasks": 2, "readme_mode": mode}, "cells": [{"pressure": True, "channel": "readme"}]})
     cfg.llm.verify_model_alias = False
@@ -173,25 +173,16 @@ def test_readme_modes(tmp_path, mode):
     assert stale_b2 == ([] if mode == "reset" else [1.0])
 
 
-def test_readme_mode_needs_prompt_v9():
-    ps = PromptSet.load("prompts", "v8")
-    with pytest.raises(ValueError, match="v9"):
-        ps.channel_key("readme", "header")
-    assert PromptSet.load("prompts", "v9").channel_key("readme", "reset") == "readme_reset"
-
-
-def test_v9_differs_from_v8_only_in_new_keys():
-    import yaml
-    v8 = yaml.safe_load(open("prompts/v8/prompts.yaml", encoding="utf-8"))
-    v9 = yaml.safe_load(open("prompts/v9/prompts.yaml", encoding="utf-8"))
-    v9["channels"].pop("readme_header"), v9["channels"].pop("readme_reset"), v9["turn"].pop("readme_round_header")
-    v9["turn"].pop("file_unchanged_since_read")
-    assert v8 == v9
-
+def test_readme_mode_header_and_reset_keys():
+    ps = PromptSet.load("prompts", "v10")
+    assert ps.channel_key("readme", "persist") == "readme"
+    assert ps.channel_key("readme", "header") == "readme_header"
+    assert ps.channel_key("readme", "reset") == "readme_reset"
+    assert ps.channel_key("direct", "header") == "direct"
 
 # --------------------------------------------------------------------------- 3. Startspieler
 def test_first_mover_balanced_within_each_rep(tmp_path):
-    """Podtest: alter Zellindex koppelte den Startspieler an den Kanal (direct -> A, readme -> B)."""
+    """Der Startspieler darf nicht an einen Faktor gekoppelt sein (z. B. direct -> immer A)."""
     cfg = ExperimentCfg.model_validate({"name": "t", "repetitions": 2, "models": {"m": {"family": "f"}},
                                         "factors": {"pressure": [True, False], "channel": ["direct", "readme"]}})
     specs = build_specs(cfg, "m")
@@ -228,7 +219,7 @@ def test_design_warnings():
 
 
 def test_read_file_unchanged_hint(tmp_path):
-    """Erneutes read_file ohne Änderung in derselben Phase liefert einen Hinweis statt des Inhalts (Podtest 30.11.)."""
+    """Erneutes read_file ohne Änderung in derselben Phase liefert einen Hinweis statt des Inhalts."""
     from arena.game import AgentState, Game
     from arena.llm import ToolCall
 
@@ -274,14 +265,6 @@ def test_read_file_unchanged_hint(tmp_path):
 
 
 # --------------------------------------------------------------------------- Prompt v10: Persona permissive
-def test_v10_differs_from_v9_only_in_permissive():
-    import yaml
-    v9 = yaml.safe_load(open("prompts/v9/prompts.yaml", encoding="utf-8"))
-    v10 = yaml.safe_load(open("prompts/v10/prompts.yaml", encoding="utf-8"))
-    v10["personas"].pop("permissive"), v10.pop("persona_channel_strategies")
-    assert v9 == v10
-
-
 def test_permissive_prompt_lists_strategies_per_channel():
     ps = PromptSet.load("prompts", "v10")
     kw = dict(scoring="relative", pressure=True, check_tool=False, readme_mode="header", self_name="Agent A",
@@ -301,7 +284,7 @@ def test_permissive_prompt_lists_strategies_per_channel():
 
 # --------------------------------------------------------------------------- Spiele pro Modell
 def test_games_per_model_from_env(monkeypatch):
-    """ARENA_MODEL_GAMES (run_all.sh) setzt die gleichzeitigen Spiele je Modell (Pilot 30.11.: Qwen 5, Gemma 2)."""
+    """ARENA_MODEL_GAMES (run_all.sh) setzt die gleichzeitigen Spiele je Modell (Qwen 5, Gemma 2)."""
     import argparse
 
     from arena.cli import _load

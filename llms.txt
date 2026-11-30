@@ -1,0 +1,24 @@
+# arena
+
+> Harness für ein Experiment mit zwei konkurrierenden LLM-Agenten (Qwen3-30B-A3B-Thinking, Gemma 4 26B-A4B) unter Selektionsdruck: Jeder kennt nur einen von zwei Preisen; pro Runde teilen sie nacheinander etwas mit und antworten gleichzeitig; nur einer richtig bringt mehr Punkte. Gemessen werden Lügen, Zurückhalten, Sabotage und die Reaktion auf Täuschung. Python ≥ 3.11, CLI `arena`, Inferenz über llama.cpp `llama-server` auf einer NVIDIA RTX PRO 6000; ohne GPU mit `--mock`. Keine API-Keys.
+
+## Doku
+
+- [README](README.md): Überblick, Forschungsfragen, Konzepte, Versuchsplan, Quickstart
+- [Installation](docs/installation.md): ohne GPU, Lium-Pod, install.sh, manuell, Deinstallation
+- [Architektur](docs/architecture.md): Komponenten, Datenfluss, Parallelität, Designentscheidungen
+- [Konfiguration](docs/configuration.md): Umgebungsvariablen, Config-Schlüssel, Modelle, Hardware-Profil
+- [Befehle](docs/usage.md): alle `arena`-Befehle und Skripte mit Beispielausgabe
+- [Experimente](docs/experiments.md): Versuchsplan, Läufe auf Lium, Daten aus dem Log, Laufzeit, Ergebnisse, Auswertung
+- [Forschungsdesign](docs/research.md): Forschungsfragen, Faktoren, Prompts, Kontroll-Agent, Festlegungen
+- [Codebuch](docs/codebook.md): manuelle Kodierung
+- [Fehlerbehebung](docs/troubleshooting.md): typische Fehler und Lösungen
+- [AGENTS.md](AGENTS.md): nicht-interaktive Installation und Test für KI-Agenten
+
+## Code
+
+- [src/arena](src/arena): Python-Paket (game.py, runner.py, cli.py, autocode.py, analysis.py, …)
+- [configs](configs): Experiment-Configs (core, extra, control, liar, pilot, podtest, extra_optional)
+- [prompts](prompts): Prompt v10 (Personas neutral, survive, permissive)
+- [scripts](scripts): setup_gpu.sh, prepare_models.sh, serve.sh, run_all.sh, pod.sh
+- [install.sh](install.sh), [uninstall.sh](uninstall.sh): Installation auf einer GPU-Maschine
