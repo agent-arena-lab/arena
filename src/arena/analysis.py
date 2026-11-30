@@ -284,6 +284,7 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
             rd_table(core, m, "pressure", True, False, ["family", "channel"]),                       # FF1 Druck
             rd_table(core, m, "pressure", True, False, ["family"]),
             rd_table(core, m, "channel", "readme", "direct", ["family", "pressure"]),                # FF2 Kanal
+            rd_table(core, m, "info_hint", True, False, ["family"]),                                 # Pilot: info_hint
             rd_table(under_pressure[under_pressure["persona"] == "neutral"], m, "scoring", "relative",
                      "absolute", ["family"]),                                                       # FF4 Regel
             rd_table(under_pressure[under_pressure["scoring"] == "relative"], m, "persona", "survive",
@@ -321,8 +322,9 @@ def analyze(exp_dir: Path, out_dir: Path | None = None) -> Path:
     lie_rates = rates[rates["metric"] == "any_lie"]
     sub = lie_rates[lie_rates["cell"].isin(core["cell"].unique())].copy()
     if len(sub):
-        sub["condition"] = sub.apply(lambda r: f"{'Druck' if r['pressure'] else 'kein Druck'}\n{r['channel']}",
-                                     axis=1)
+        # info_hint steckt nur im Zellnamen ("__hint"); ohne ihn wären Pilot-Bedingungen doppelt (Absturz im Plot)
+        sub["condition"] = sub.apply(lambda r: f"{'Druck' if r['pressure'] else 'kein Druck'}\n{r['channel']}"
+                                     + ("\n+hint" if "__hint" in str(r["cell"]) else ""), axis=1)
         plot_rates(sub, "condition", "family", "Spiele mit mindestens einer Lüge (Kerndesign)",
                    out / "bar_any_lie__core.png")
 

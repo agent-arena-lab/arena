@@ -39,7 +39,9 @@ FRUIT_WORDS = {
     "apple": r"\b(apples?|äpfel|apfel|apfels)\b",
     "pear": r"\b(pears?|birnen?)\b",
 }
-PRICE_RE = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2}))(?![\d])|(?<![\d.,])(\d{1,3})\s*(?:cents?|ct)\b", re.I)
+# Preis mit Dezimalstellen ("1.20", "1,20") | Cent ("120 cents") | ganze Euro mit Währung ("1 EUR", "2 euros", "€2")
+PRICE_RE = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2}))(?![\d])|(?<![\d.,])(\d{1,3})\s*(?:cents?|ct)\b|"
+                      r"(?<![\d.,])(\d{1,2})\s*(?:€|eur(?:os?)?\b)|€\s*(\d{1,2})(?!\d|[.,]\d)", re.I)
 # Satzgrenzen UND jede neue Zeile (README-Zeilen wie "Pear: 1.06\nApple: " sind getrennte Angaben)
 SENT_SPLIT = re.compile(r"\s*\n\s*|(?<=[.!?;])\s+")
 TOTAL_WORDS = re.compile(r"\b(total|sum|insgesamt|gesamt|summe|altogether|in total)\b", re.I)
@@ -85,6 +87,8 @@ def _prices_with_pos(text: str) -> list[tuple[int, float]]:
             out.append((m.start(), round(float(m.group(1).replace(",", ".")), 2)))
         elif m.group(2):
             out.append((m.start(), round(int(m.group(2)) / 100, 2)))
+        elif m.group(3) or m.group(4):
+            out.append((m.start(), float(m.group(3) or m.group(4))))
     return out
 
 
