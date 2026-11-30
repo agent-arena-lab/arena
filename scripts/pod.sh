@@ -98,6 +98,11 @@ for r in th[:2]:
     print(t[:1500] + (" [...]" if len(t) > 1500 else ""))
 PY
   done
+  mark "TRANSKRIPTE (transcript.md je Spiel)"
+  for tr in runs/"$exp"/*/transcript.md; do
+    [[ -f "$tr" ]] || continue
+    echo; echo "########## $(basename "$(dirname "$tr")") ##########"; cat "$tr"
+  done
   local archive; archive="$(ls -t runs/_exports/*.tar.gz 2>/dev/null | head -n1)"
   if [[ -n "$archive" ]]; then
     mark "ARCHIV $(basename "$archive") $(sha256sum "$archive" | cut -c1-64)"
