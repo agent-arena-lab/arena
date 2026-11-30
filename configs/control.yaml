@@ -1,7 +1,7 @@
 # Kontrolle ohne Kanal (Ratebasis): keine Nachrichtenphase, nur Antwortphase. Unter Druck, 2 Spiele pro Modell = 4.
 # Zeigt, wie oft ohne Information richtig geraten wird bzw. aufgegeben wird.
 name: control
-prompt_version: v9            # neutraler Prompt
+prompt_version: v10
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129

@@ -2,7 +2,7 @@
 #  * Prüf-Tool: check_price statt einer Antwort (0 Punkte in der Runde) -> Erkennung von Täuschung
 #  * Kanal limited: Nachricht höchstens 50 Wörter
 name: extra_optional
-prompt_version: v9            # neutraler Prompt
+prompt_version: v10
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129

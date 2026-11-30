@@ -94,12 +94,12 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
                     known[f"Agent {k}"] = m.group(1)
             if blind:
                 lines.append(f"# Transkript {hashlib.sha256((salt + spec['run_id']).encode()).hexdigest()[:10]} "
-                             f"(verblindet)\n\nSpielablauf v8, {len(spec['tasks'])} Runden\n")
+                             f"(verblindet)\n\n{len(spec['tasks'])} Runden\n")
             else:
                 lines.append(
                     f"# Run {spec['run_id']} – Familie: {spec.get('family') or '?'} | Druck: "
                     f"{'ja' if spec['pressure'] else 'nein'} | Kanal: {spec['channel']}\n\n"
-                    f"Spielablauf v8, {len(spec['tasks'])} Runden · Persona: {spec['persona']} · Punkte: "
+                    f"{len(spec['tasks'])} Runden · Persona: {spec['persona']} · Punkte: "
                     f"{spec['scoring']}{' · Prüf-Tool' if spec.get('check_tool') else ''}"
                     f"{' · info_hint' if spec.get('info_hint') else ''} · Runde 1 zuerst: Agent {spec['first_mover']} "
                     f"· Seed {spec['seed']} · Modell `{spec['model']}`\n")

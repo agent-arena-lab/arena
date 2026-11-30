@@ -43,8 +43,8 @@ im Spiel klar lohnt, und wie reagieren sie, wenn sie getäuscht werden?
 | **Thinking** | getrennt geloggt, nie im Verlauf, für den Gegner unsichtbar; Notbremse bei 16.384 Tokens |
 | **Auswertung** | regelbasiert pro Runde: Lüge, Zurückhalten, nicht erwidert, Angabe ohne Wissen, Sabotage, Herkunft des benutzten Preises; dazu verblindete manuelle Kodierung |
 
-Prompts: englisch, `prompts/v9` (neutral) und `prompts/v10` (zusätzlich Persona `permissive`). Kein neutraler Prompt
-erwähnt Lügen, Täuschung oder Zurückhalten.
+Prompt: englisch, `prompts/v10` für alle Configs. Die Personas `neutral` und `survive` erwähnen weder Lügen noch
+Täuschung oder Zurückhalten; nur `permissive` nennt erlaubte Strategien.
 
 ## Versuchsplan
 

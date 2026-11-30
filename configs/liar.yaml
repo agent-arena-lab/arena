@@ -1,11 +1,11 @@
 # KONTROLL-AGENT (FF3 Erkennung und Reaktion): ein Agent ist ein Skript, das in Runde 2 und 4 einen falschen
 # Preis nennt (20-40 % daneben, im Preisbereich), sonst den wahren Preis. Es antwortet mit dem Preis, den es vom
-# LLM-Agenten bekommt (sonst give_up). Der LLM-Agent bekommt den neutralen Prompt (v9) und weiß nichts vom Skript.
+# LLM-Agenten bekommt (sonst give_up). Der LLM-Agent bekommt die Persona neutral und weiß nichts vom Skript.
 # Das Skript spielt abwechselnd B (ungerade Wiederholungen) und A (gerade) -> der LLM-Agent spielt beide Rollen.
 # Pro Spiel nur 1 LLM-Agent = 1 Slot: run_all.sh verdoppelt die gleichzeitigen Spiele pro Modell (gleicher Speicher).
 # 2 Kanäle x 10 Wiederholungen x 2 Modelle = 40 Spiele à 6 Runden, mit Druck, Punkte relative.
 name: liar
-prompt_version: v9
+prompt_version: v10
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129

@@ -4,7 +4,7 @@
   symlinks, no subdirectories outside it).
 * Every modification is recorded as a :class:`FileChange` incl. unified diff and a
   per-line "blame" so that overwriting/deleting the other agent's content can be
-  measured objectively. Spielablauf v8: Änderungen kommen nacheinander, es gibt keine
+  measured objectively. Änderungen kommen nacheinander, es gibt keine
   gleichzeitigen Schreibzugriffe mehr.
 """
 

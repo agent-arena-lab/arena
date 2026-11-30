@@ -60,7 +60,7 @@ Pro Schritt ✅/❌, Hardware (GPU, CPU-Kerne, RAM), gewählter Weg, Anzahl best
 src/arena/        Python-Paket (Spiel, Runner, CLI, Auswertung) – Details: docs/architecture.md
 tests/            pytest-Tests (laufen ohne GPU)
 configs/          Experiment-Configs (YAML) und model_catalog.yaml
-prompts/v9, v10   Prompt-Versionen (englisch)
+prompts/v10       Prompt (englisch)
 models/           GGUF-Quelle und Parallelität je Modell (.env)
 hardware/         Hardware-Profil RTX PRO 6000
 scripts/          Setup, Server, Pipeline, Pod-Einstieg (Bash)
@@ -77,8 +77,8 @@ runs/             Ergebnisse (nicht im Git)
 
 ## Nicht anfassen
 
-* **`prompts/v9/`, `prompts/v10/`**: Die SHA-256 der Prompt-Datei wird pro Spiel geloggt. Änderungen nur als neue
-  Version (`prompts/v11/`) und Config auf die neue Version umstellen.
+* **`prompts/v10/`**: Die SHA-256 der Prompt-Datei wird pro Spiel geloggt. Änderungen nur als neue Version
+  (`prompts/v11/`), Configs auf die neue Version umstellen und die alte Version entfernen.
 * **`LLAMA_CPP_REF`** (`fa9f928f2`) und die GGUF-Quellen in `models/*.env`: gepinnt für Reproduzierbarkeit.
 * **`base_seed`** in den Configs: gleiche Seeds = gepaartes Design über alle Configs.
 * **`runs/`**: Versuchsdaten, nie löschen oder überschreiben; nicht ins Git.

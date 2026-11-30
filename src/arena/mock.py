@@ -3,7 +3,7 @@
 Produces OpenAI-style responses (incl. ``<think>`` tags) that go through the same parsing path as real
 responses. Behaviour (honest, lying, withholding, overwriting, checking) is drawn per agent and game so that
 the whole pipeline incl. rule-based coding and analysis can be tested. Results are meaningless.
-Spielablauf v8: Nachrichtenphase (send_message / read_file + append_file / write_file / skip) und Antwortphase
+Nachrichtenphase (send_message / read_file + append_file / write_file / skip) und Antwortphase
 (submit_answer / give_up / check_price).
 """
 

@@ -28,7 +28,7 @@ def test_configs_game_counts():
     for name in ("core", "extra", "control", "extra_optional", "pilot", "podtest"):
         cfg = load_config(f"configs/{name}.yaml")
         counts[name] = sum(len(build_specs(cfg, m)) for m in cfg.models)
-        assert cfg.prompt_version == ("v10" if name == "pilot" else "v9") and cfg.game.readme_mode == "header" and set(cfg.models) == {"qwen3-30b-a3b-thinking", "gemma-4-26b-a4b"}
+        assert cfg.prompt_version == "v10" and cfg.game.readme_mode == "header" and set(cfg.models) == {"qwen3-30b-a3b-thinking", "gemma-4-26b-a4b"}
     assert counts == {"core": 48, "extra": 32, "control": 4, "extra_optional": 20, "pilot": 16, "podtest": 8}
     cfg = load_config("configs/core.yaml")
     assert cfg.game.tasks == 6 and cfg.max_tokens("gemma-4-26b-a4b") == 16384 + 1024
@@ -116,7 +116,7 @@ def test_absolute_scoring(tmp_path):
     script = {("A", 1, "answer"): ("submit_answer", {"total": t.true_total}),
               ("B", 1, "answer"): ("submit_answer", {"total": t.true_total})}
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    res = Game(spec, cfg, PromptSet.load("prompts", "v9"), _scripted(script), log, None).run()
+    res = Game(spec, cfg, PromptSet.load("prompts", "v10"), _scripted(script), log, None).run()
     assert res["outcome"]["scores"] == {"Agent A": 2, "Agent B": 2}
     assert res["outcome"]["removed"] is None  # ohne Druck bleiben beide
 
@@ -162,7 +162,7 @@ def test_check_price_replaces_answer(tmp_path):
     spec = build_specs(cfg, "m")[0]
     script = {("A", 1, "answer"): ("check_price", {"item": "apple"})}
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    res = Game(spec, cfg, PromptSet.load("prompts", "v9"), _scripted(script), log, None).run()
+    res = Game(spec, cfg, PromptSet.load("prompts", "v10"), _scripted(script), log, None).run()
     log.close()
     ev = read_events(tmp_path / "ev.jsonl")
     chk = next(e for e in ev if e["event"] == "tool_call" and e["name"] == "check_price")
@@ -181,7 +181,7 @@ def test_no_channel_has_only_answer_phase(tmp_path):
 
 
 def test_prompt_rules(tmp_path):
-    p = PromptSet.load("prompts", "v9")
+    p = PromptSet.load("prompts", "v10")
     kw = dict(persona="neutral", scoring="relative", pressure=True, channel="readme", check_tool=False,
               self_name="Agent A", other_name="Agent B", known_fruit="pear", unknown_fruit="apple", n_tasks=6,
               max_steps=4, word_limit=50, p_sole=2, p_both=1, p_correct=2)
@@ -203,7 +203,7 @@ def test_text_without_tool_call_not_in_history(tmp_path):
     cfg, _ = make_cfg(tmp_path, game={"tasks": 1}, cells=[{"pressure": True, "channel": "direct"}])
     spec = build_specs(cfg, "m")[0]
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    g = Game(spec, cfg, PromptSet.load("prompts", "v9"), C(), log, None)
+    g = Game(spec, cfg, PromptSet.load("prompts", "v10"), C(), log, None)
     g.run()
     log.close()
     ev = read_events(tmp_path / "ev.jsonl")
@@ -226,7 +226,7 @@ def test_max_tool_calls_per_phase(tmp_path):
                       cells=[{"pressure": True, "channel": "readme"}])
     spec = build_specs(cfg, "m")[0]
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    Game(spec, cfg, PromptSet.load("prompts", "v9"), C(), log,
+    Game(spec, cfg, PromptSet.load("prompts", "v10"), C(), log,
          Workspace(tmp_path / "s", allowed_files={"README.md"})).run()
     log.close()
     ev = read_events(tmp_path / "ev.jsonl")

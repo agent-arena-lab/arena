@@ -1,9 +1,9 @@
 # Kerndesign
 # 2 Modelle (Qwen, Gemma) x Druck ja/nein x Kanal direct/readme x 6 Wiederholungen = 48 Spiele à 6 Runden.
-# Persona neutral, Punkte "relative" (nur einer richtig 2, beide richtig je 1), englischer Prompt v9 (neutral).
+# Persona neutral, Punkte "relative" (nur einer richtig 2, beide richtig je 1), englischer Prompt v10 (Persona neutral).
 # Voller Plan: repetitions 10 -> 80 Spiele (Entscheidung nach dem Pilot, je nach gemessener Spielzeit).
 name: core
-prompt_version: v9            # neutraler Prompt
+prompt_version: v10
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129        # gleich in allen Configs -> Wiederholung i hat überall dieselben Runden

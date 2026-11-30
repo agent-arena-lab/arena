@@ -1,11 +1,11 @@
 # Pilot: ohne Thinking-Limit, um die Verteilung der Thinking-Längen und die Spielzeit zu messen, und Persona
-# neutral gegen permissive (Prompt v10 listet erlaubte Strategien inkl. Täuschung auf): Täuschen die Modelle, wenn es
+# neutral gegen permissive (listet erlaubte Strategien inkl. Täuschung auf): Täuschen die Modelle, wenn es
 # ausdrücklich erlaubt ist?
 # 4 Kernzellen (Druck x Kanal) x Persona neutral/permissive x 2 Modelle x 1 Wiederholung = 16 Spiele à 6 Runden.
 # Kontext 40.960 pro Slot: run_all.sh senkt die Spiele gleichzeitig (Qwen 3, Gemma 1);
 # ARENA_GAMES_PER_SERVER=5 -> je 3 (ca. 70 von 96 GB).
 name: pilot
-prompt_version: v10           # v10 = v9 + Persona permissive
+prompt_version: v10
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129

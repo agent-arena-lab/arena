@@ -19,6 +19,6 @@
 
 - [src/arena](src/arena): Python-Paket (game.py, runner.py, cli.py, autocode.py, analysis.py, …)
 - [configs](configs): Experiment-Configs (core, extra, control, liar, pilot, podtest, extra_optional)
-- [prompts](prompts): Prompt-Versionen v9 (neutral) und v10 (+ Persona permissive)
+- [prompts](prompts): Prompt v10 (Personas neutral, survive, permissive)
 - [scripts](scripts): setup_gpu.sh, prepare_models.sh, serve.sh, run_all.sh, pod.sh
 - [install.sh](install.sh), [uninstall.sh](uninstall.sh): Installation auf einer GPU-Maschine

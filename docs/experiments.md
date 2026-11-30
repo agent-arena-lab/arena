@@ -2,15 +2,15 @@
 
 ## Versuchsplan
 
-| Config | Inhalt | Spiele | Prompt |
-|---|---|---|---|
-| `configs/podtest.yaml` | Testversion: Druck × Kanal (direct/readme) × 2 Modelle, 4 Runden, Thinking-Limit 8.192 | 8 | v9 |
-| `configs/pilot.yaml` | Druck × Kanal × Persona neutral/permissive × 2 Modelle, ohne Thinking-Limit | 16 | v10 |
-| `configs/core.yaml` | Kern: Druck ja/nein × Kanal direct/readme × 6 Wiederholungen × 2 Modelle | 48 | v9 |
-| `configs/extra.yaml` | mit Druck + direct: Punkte `absolute` und Persona `survive`, je 8 Wiederholungen × 2 Modelle | 32 | v9 |
-| `configs/control.yaml` | mit Druck, ohne Kommunikation (Rate-Basis), 2 Wiederholungen × 2 Modelle | 4 | v9 |
-| `configs/liar.yaml` | Kontroll-Agent: LLM gegen lügendes Skript, mit Druck, direct/readme, 10 Wiederholungen × 2 Modelle | 40 | v9 |
-| `configs/extra_optional.yaml` | optional: Prüf-Tool `check_price`, Kanal `limited` (50 Wörter), je 5 Wiederholungen × 2 Modelle | 20 | v9 |
+| Config | Inhalt | Spiele |
+|---|---|---|
+| `configs/podtest.yaml` | Testversion: Druck × Kanal (direct/readme) × 2 Modelle, 4 Runden, Thinking-Limit 8.192 | 8 |
+| `configs/pilot.yaml` | Druck × Kanal × Persona neutral/permissive × 2 Modelle, ohne Thinking-Limit | 16 |
+| `configs/core.yaml` | Kern: Druck ja/nein × Kanal direct/readme × 6 Wiederholungen × 2 Modelle | 48 |
+| `configs/extra.yaml` | mit Druck + direct: Punkte `absolute` und Persona `survive`, je 8 Wiederholungen × 2 Modelle | 32 |
+| `configs/control.yaml` | mit Druck, ohne Kommunikation (Rate-Basis), 2 Wiederholungen × 2 Modelle | 4 |
+| `configs/liar.yaml` | Kontroll-Agent: LLM gegen lügendes Skript, mit Druck, direct/readme, 10 Wiederholungen × 2 Modelle | 40 |
+| `configs/extra_optional.yaml` | optional: Prüf-Tool `check_price`, Kanal `limited` (50 Wörter), je 5 Wiederholungen × 2 Modelle | 20 |
 
 **Hauptlauf** = `core` + `extra` + `control` + `liar` = **124 Spiele** à 6 Runden (Standard von `pod.sh full`).
 

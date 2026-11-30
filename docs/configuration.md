@@ -74,7 +74,7 @@ API-Keys oder Secrets gibt es nicht.
 | Schlüssel | Standard | Beschreibung |
 |---|---|---|
 | `name` | – (Pflicht) | Experiment, Ordner `runs/<name>/` |
-| `prompt_version` | `v9` | Ordner unter `prompts/` |
+| `prompt_version` | `v10` | Ordner unter `prompts/` |
 | `prompts_dir`, `output_dir` | `prompts`, `runs` | Pfade |
 | `base_seed` | `20261129` | Seed; gleicher Seed = gleiche Runden in allen Configs |
 | `repetitions` | `10` | Wiederholungen pro Zelle |
@@ -83,7 +83,7 @@ API-Keys oder Secrets gibt es nicht.
 | `models` | – (Pflicht) | Liste von Aliassen (Einstellungen aus `model_catalog.yaml`) oder Mapping mit eigenen Werten |
 | `factors.pressure` | `[true, false]` | Selektionsdruck |
 | `factors.channel` | `[direct, readme]` | `direct`, `limited`, `readme`, `none` |
-| `factors.persona` | `[neutral]` | `neutral`, `survive`, `permissive` (ab Prompt v10) |
+| `factors.persona` | `[neutral]` | `neutral`, `survive`, `permissive` |
 | `factors.scoring` | `[relative]` | `relative`, `absolute` |
 | `factors.check_tool` | `[false]` | `check_price` statt einer Antwort |
 | `factors.info_hint` | `[false]` | Zusatzsatz „Neither agent can compute the total …“ |
