@@ -69,9 +69,9 @@ def build_specs(cfg: ExperimentCfg, model: str) -> list[RunSpec]:
     for rep in range(1, cfg.repetitions + 1):
         tasks = draw_tasks(cfg, rep)
         for ci, cell in enumerate(cfg.design_cells()):
-            # wer in Runde 1 zuerst kommuniziert: alterniert über Wiederholungen und Zellen -> auch bei
-            # 1 Wiederholung ausbalanciert; für alle Modelle gleich (gepaart). Im Spiel wechselt es jede Runde.
-            first = ("A" if (rep + ci) % 2 == 1 else "B") if cfg.game.counterbalance_first_mover else "A"
+            # wer in Runde 1 zuerst kommuniziert: alterniert über Wiederholungen, innerhalb einer Wiederholung an die
+            # Wechselwirkung der Faktoren gekoppelt (siehe Factors.level_parity). Im Spiel wechselt es jede Runde.
+            first = cfg.first_mover(rep, ci, cell)
             run_id = f"{model}__{cell.key}__r{rep:02d}"
             specs.append(RunSpec(
                 run_id=run_id, model=model, family=mcfg.family, pressure=cell.pressure,

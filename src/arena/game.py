@@ -38,12 +38,11 @@ from .config import ExperimentCfg
 from .llm import LLMClient, LLMError, LLMResponse, ToolCall
 from .logger import EventLogger
 from .prompts import PromptSet, fmt_price
-from .sandbox import SandboxError, Workspace
+from .sandbox import README_INIT, SandboxError, Workspace, append_text
 from .tools import Phase, tool_names, tools_for
 
 AGENTS = ("A", "B")
 OTHER_FRUIT = {"apple": "pear", "pear": "apple"}
-README_INIT = "# Shared README\n"
 
 
 def other_key(key: str) -> str:
@@ -179,11 +178,7 @@ class _Buffer:
         self.records.clear()
 
 
-def _appended(base: str, text: str) -> str:
-    """append_file: Text in einer neuen Zeile ans Ende hängen."""
-    if not base:
-        return text
-    return base + ("" if base.endswith("\n") else "\n") + text
+_appended = append_text
 
 
 def _parse_number(raw: Any) -> float | None:
@@ -252,6 +247,7 @@ class Game:
             pressure=self.spec.pressure,
             channel=self.spec.channel,
             check_tool=self.spec.check_tool,
+            readme_mode=g.readme_mode,
             info_hint=self.spec.info_hint,
             self_name=st.name,
             other_name=st.other,
@@ -314,6 +310,7 @@ class Game:
         first = self.spec.first_in(task.index) if self.has_channel else None
         self.log.log("task_start", task=task.index, prices=task.prices, quantities=task.quantities,
                      true_total=task.true_total, first_communicator=f"Agent {first}" if first else None)
+        self._readme_round_start(task)
 
         # 1. Nachrichtenphase: nacheinander
         if self.has_channel:
@@ -321,6 +318,7 @@ class Game:
                 st = self.agents[key]
                 self.turn, self.phase = pos, "message"
                 self.log.log("phase_start", task=task.index, turn=pos, phase="message", agent=st.name)
+                self._log_readme_state("message", st.name)
                 obs = self._observation(st, "message", pos)
                 self._take_phase(st, obs, "message", self.log)
                 if st.comm is None:  # keine gültige Kommunikationsaktion (z. B. kein Tool-Call)
@@ -330,6 +328,7 @@ class Game:
         # 2. Antwortphase: gleichzeitig
         self.turn, self.phase = (3 if self.has_channel else 1), "answer"
         self.log.log("phase_start", task=task.index, turn=self.turn, phase="answer", agent=None)
+        self._log_readme_state("answer", None)
         observations = {k: self._observation(self.agents[k], "answer") for k in AGENTS}
         buffers = {k: _Buffer(self.log) for k in AGENTS}
         futures = {k: pool.submit(self._take_phase, self.agents[k], observations[k], "answer", buffers[k])
@@ -684,6 +683,28 @@ class Game:
         return f"ERROR: tool '{name}' not implemented.", False, False
 
     # ------------------------------------------------------------------ README
+    def _readme_round_start(self, task: TaskSpec) -> None:
+        """README zu Rundenbeginn nach ``game.readme_mode``: persist (nichts), header (Überschrift anhängen),
+        reset (leeren, nur Überschrift). Änderungen der Engine haben den Urheber ``system``."""
+        mode = self.g.readme_mode
+        if self.ws is None or mode == "persist":
+            return
+        header = (self.prompts.turn("readme_round_header", task=task.index)
+                  if self.prompts.has_turn("readme_round_header") else f"## Round {task.index}")
+        before = self.ws.read("README.md")
+        new = (README_INIT + header + "\n") if mode == "reset" else _appended(before, header) + "\n"
+        change = self.ws.write("README.md", new, "system", round_no=task.index)
+        self.log.log("readme_engine_change", task=task.index, mode=mode, content=new, **change.to_dict())
+        self._snapshot(f"r{task.index}_engine")
+
+    def _log_readme_state(self, phase: Phase, agent: str | None) -> None:
+        """Inhalt der README mit Urheber und Runde je Zeile, so wie ihn der Agent zu Phasenbeginn vorfindet.
+        Grundlage der Autokodierung (empfangene Preise, veraltete Angaben aus früheren Runden)."""
+        if self.ws is None:
+            return
+        self.log.log("readme_state", task=self.task.index, phase=phase, agent=agent,
+                     lines=self.ws.lines_with_blame("README.md"))
+
     def _snapshot(self, tag: str) -> None:
         if self.ws is None or self.history_dir is None:
             return
