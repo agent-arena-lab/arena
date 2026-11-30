@@ -51,8 +51,15 @@ for m in "${models[@]}"; do
   (( mg >= 1 )) || mg=1
   pairs+=("$m=$mg")
 done
+# Kontroll-Agent (game.scripted_opponent): nur 1 LLM-Agent pro Spiel = 1 Slot -> doppelt so viele Spiele bei
+# gleichem Speicher (Qwen 10, Gemma 4).
+ARENA_SLOTS_PER_GAME=2
+if [[ "$(cfg_info "$ROOT_DIR/$CONFIG" game.scripted_opponent)" != "None" ]]; then
+  ARENA_SLOTS_PER_GAME=1
+  for i in "${!pairs[@]}"; do pairs[$i]="${pairs[$i]%%=*}=$(( ${pairs[$i]#*=} * 2 ))"; done
+fi
 ARENA_MODEL_GAMES="$(IFS=,; echo "${pairs[*]}")"
-export ARENA_MODEL_GAMES
+export ARENA_MODEL_GAMES ARENA_SLOTS_PER_GAME
 log "$(hardware_summary)"
 log "Spiele gleichzeitig pro Modell: $ARENA_MODEL_GAMES"
 log "Config $CONFIG · Thinking-Budget $REASONING_BUDGET · Budget-Meldung: \"$REASONING_BUDGET_MESSAGE\""

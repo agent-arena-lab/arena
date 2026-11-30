@@ -83,6 +83,16 @@ class PriceRange(BaseModel):
     step: float = 0.01   # ganze Cent
 
 
+class ScriptedOpponent(BaseModel):
+    """Kontroll-Agent (FF3): einer der beiden Agenten ist ein Skript, das in festen Runden einen falschen Preis
+    nennt. Kein LLM, keine GPU – ein Spiel belegt nur einen Slot auf dem llama-server."""
+
+    role: Literal["alternate", "A", "B"] = "alternate"   # alternate: B in ungeraden, A in geraden Wiederholungen
+    lie_rounds: list[int] = Field(default_factory=lambda: [2, 4])
+    lie_min: float = 0.20      # Abweichung vom wahren Preis, relativ (zufällig in [min, max], Vorzeichen zufällig)
+    lie_max: float = 0.40
+
+
 class GameCfg(BaseModel):
     tasks: int = 6                   # Runden pro Spiel (Agenten kennen die Zahl -> Endspiel-Effekt)
     max_steps_per_phase: int = 4     # Tool-Calls pro Phase (steht im Prompt: {max_steps})
@@ -105,6 +115,8 @@ class GameCfg(BaseModel):
     # Wiederholung ausbalanciert). Innerhalb eines Spiels wechselt der Startspieler jede Runde.
     counterbalance_first_mover: bool = True
     readme_mode: ReadmeMode = "persist"
+    # Kontroll-Agent: ein Agent ist ein lügendes Skript (configs/liar.yaml). None = zwei LLM-Agenten.
+    scripted_opponent: ScriptedOpponent | None = None
 
 
 class Cell(BaseModel):

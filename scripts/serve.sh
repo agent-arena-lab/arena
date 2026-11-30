@@ -57,7 +57,7 @@ start() {
     load_model_env "$model"
     [[ -n "$MODEL_PATH" ]] || die "kein GGUF für $model in $MODELS_DIR/$ALIAS (scripts/prepare_models.sh $model)"
     local games; games="$(model_games "$model")"
-    local slots=$(( 2 * games ))
+    local slots=$(( ${ARENA_SLOTS_PER_GAME:-2} * games ))
     local ctx=$(( slots * CTX_PER_SLOT ))
     local args=(-c "$ctx" --parallel "$slots" -ngl 999 -fa on --jinja)
     local extra=(); read -r -a extra <<<"${EXTRA_ARGS:-}"
