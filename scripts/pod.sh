@@ -56,7 +56,14 @@ fi
 # --- Setup + Modelle --------------------------------------------------------------------------------
 mark "SETUP"
 nvidia-smi || true
-scripts/setup_gpu.sh --skip-models || { mark "FEHLER setup"; exit 1; }
+# Modelle schon während des llama.cpp-Builds laden (Netz + CPU parallel)
+if [[ "$MODE" == test ]]; then
+  SETUP_MODELS="${ARENA_TEST_MODELS:-$(source scripts/common.sh && config_models "${ARENA_TEST_CONFIG:-configs/podtest.yaml}" | xargs)}"
+else
+  SETUP_MODELS="$(source scripts/common.sh && config_models configs/core.yaml | xargs)"
+fi
+export SETUP_MODELS
+scripts/setup_gpu.sh --models-parallel || { mark "FEHLER setup"; exit 1; }
 source scripts/common.sh
 set +e   # Pod-Skript läuft bei Fehlern einzelner Schritte weiter (Ergebnisse trotzdem ins Log)
 

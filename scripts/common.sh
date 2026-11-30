@@ -74,7 +74,7 @@ sha256() { sha256sum "$@"; }
 # Setzt HW_PROFILE, HW_NAME, CUDA_ARCH, VRAM_GB, N_GPUS, GPU_IDS, MODELS_PER_GPU, GAMES_PER_SERVER, KV_TYPE,
 # CTX_PER_SLOT, MIN_TOK_S. Andere GPUs werden abgelehnt.
 detect_hardware() {
-  local keep_mpg="${MODELS_PER_GPU:-}" keep_gps="${GAMES_PER_SERVER:-}" keep_kv="${KV_TYPE:-}" keep_ctx="${CTX_PER_SLOT:-}"
+  local keep_mpg="${MODELS_PER_GPU:-}" keep_gps="${GAMES_PER_SERVER:-${ARENA_GAMES_PER_SERVER:-}}" keep_kv="${KV_TYPE:-}" keep_ctx="${CTX_PER_SLOT:-}"
   # shellcheck disable=SC1091
   source "$ROOT_DIR/hardware/rtxpro6000.env"
   HW_PROFILE=rtxpro6000

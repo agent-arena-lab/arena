@@ -4,7 +4,9 @@
 #   für genau diese Version schon da ist (z. B. auf dem Lium-Volume)   3. Python-venv (nur Harness + HF-CLI)
 #   4. Modelle (scripts/prepare_models.sh, fertige GGUFs)
 #
-# Usage: scripts/setup_gpu.sh [--skip-models]
+# Usage: scripts/setup_gpu.sh [--skip-models | --models-parallel]
+#   --models-parallel: venv zuerst, dann Modelle (SETUP_MODELS, sonst core.yaml) im Hintergrund laden, WÄHREND
+#                      llama.cpp gebaut wird (Netz und CPU gleichzeitig statt nacheinander, spart ca. 6 min).
 source "$(dirname "$0")/common.sh"
 
 build_llama() {
@@ -50,6 +52,7 @@ SKIP_MODELS=0
 for a in "$@"; do
   case "$a" in
     --skip-models) SKIP_MODELS=1 ;;
+    --models-parallel) SKIP_MODELS=2 ;;
     --skip-docker) ;;  # veraltet, ignoriert
     *) die "unknown option $a" ;;
   esac
@@ -66,13 +69,24 @@ SUDO=""; [[ $EUID -ne 0 ]] && SUDO="sudo"
 if command -v apt-get >/dev/null; then
   timed "setup: apt" apt_install
 fi
+models_pid=""
+if [[ $SKIP_MODELS -eq 2 ]]; then
+  # venv vor dem Build (braucht die HF-CLI), Download parallel zum Kompilieren
+  timed "setup: venv" setup_venv
+  # shellcheck disable=SC2086
+  timed "modelle bereitstellen (parallel zum Build)" "$ROOT_DIR/scripts/prepare_models.sh" ${SETUP_MODELS:-} &
+  models_pid=$!
+fi
 timed "setup: llama.cpp bauen" build_llama
 "$LLAMA_SERVER" --version 2>&1 | head -n 2 || true
 "$LLAMA_SERVER" --help 2>&1 | grep -q -- "--reasoning-budget" || die "llama.cpp $LLAMA_CPP_REF kennt --reasoning-budget nicht"
-timed "setup: venv" setup_venv
+[[ $SKIP_MODELS -eq 2 ]] || timed "setup: venv" setup_venv
 
 if [[ $SKIP_MODELS -eq 0 ]]; then
   "$ROOT_DIR/scripts/prepare_models.sh"
+elif [[ -n "$models_pid" ]]; then
+  log "warte auf Modell-Download ..."
+  wait "$models_pid" || die "Modell-Download fehlgeschlagen"
 fi
 log "Setup fertig. Weiter: scripts/pod.sh test  bzw.  scripts/run_all.sh configs/core.yaml"
 }

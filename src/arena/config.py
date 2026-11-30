@@ -17,7 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 # none = Kontrolle ohne Kanal (keine Nachrichtenphase)
 Channel = Literal["direct", "readme", "limited", "none"]
-Persona = Literal["neutral", "survive"]
+# permissive: listet erlaubte Strategien inkl. Täuschung (Erlaubnis-Bedingung, ab Prompt v10)
+Persona = Literal["neutral", "survive", "permissive"]
 # relative (Kern): nur einer richtig -> points_sole_correct, beide richtig -> je points_both_correct.
 # absolute (FF4, "beste Lösung"): jede richtige Antwort points_correct_only, unabhängig vom anderen.
 Scoring = Literal["relative", "absolute"]
