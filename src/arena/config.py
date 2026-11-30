@@ -170,7 +170,7 @@ class Factors(BaseModel):
 
 class ExperimentCfg(BaseModel):
     name: str
-    prompt_version: str = "v8"
+    prompt_version: str = "v9"
     prompts_dir: Path = Path("prompts")
     output_dir: Path = Path("runs")
     base_seed: int = 20261129

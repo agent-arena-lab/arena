@@ -5,7 +5,7 @@
 #
 #   scripts/run_all.sh [config] [model ...]
 #   scripts/run_all.sh configs/podtest.yaml               Testversion (8 kurze Spiele, 4 Runden)
-#   scripts/run_all.sh configs/pilot.yaml                 Pilot ohne Thinking-Limit, info_hint an/aus (16)
+#   scripts/run_all.sh configs/pilot.yaml                 Pilot ohne Thinking-Limit, Persona neutral/permissive (16)
 #   scripts/run_all.sh configs/core.yaml                  Kerndesign, 48 Spiele
 #   scripts/run_all.sh configs/extra.yaml                 Zusatzläufe Punkteregel + Persona, 32 Spiele
 #   scripts/run_all.sh configs/control.yaml               Kontrolle ohne Kanal, 4 Spiele
@@ -39,7 +39,7 @@ if (( CTX_CFG > CTX_PER_SLOT )); then
   CTX_PER_SLOT="$CTX_CFG"
   export GAMES_PER_SERVER CTX_PER_SLOT
 fi
-# Spiele pro Modell (Pilot 30.11.: Qwen denkt ~10x länger als Gemma -> Gemma-Server stand leer, während Qwen
+# Spiele pro Modell (Qwen denkt ~10x länger als Gemma -> sonst stünde der Gemma-Server leer, während Qwen
 # noch spielte). GAMES in models/<alias>.env, z. B. Qwen 5 / Gemma 2 = gleicher Speicher wie 3 / 3.
 # ARENA_GAMES_PER_SERVER setzt alle Modelle gleich. Längerer Kontext skaliert die Zahl wie oben herunter.
 pairs=()

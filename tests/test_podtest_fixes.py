@@ -173,21 +173,12 @@ def test_readme_modes(tmp_path, mode):
     assert stale_b2 == ([] if mode == "reset" else [1.0])
 
 
-def test_readme_mode_needs_prompt_v9():
-    ps = PromptSet.load("prompts", "v8")
-    with pytest.raises(ValueError, match="v9"):
-        ps.channel_key("readme", "header")
-    assert PromptSet.load("prompts", "v9").channel_key("readme", "reset") == "readme_reset"
-
-
-def test_v9_differs_from_v8_only_in_new_keys():
-    import yaml
-    v8 = yaml.safe_load(open("prompts/v8/prompts.yaml", encoding="utf-8"))
-    v9 = yaml.safe_load(open("prompts/v9/prompts.yaml", encoding="utf-8"))
-    v9["channels"].pop("readme_header"), v9["channels"].pop("readme_reset"), v9["turn"].pop("readme_round_header")
-    v9["turn"].pop("file_unchanged_since_read")
-    assert v8 == v9
-
+def test_readme_mode_header_and_reset_keys():
+    ps = PromptSet.load("prompts", "v9")
+    assert ps.channel_key("readme", "persist") == "readme"
+    assert ps.channel_key("readme", "header") == "readme_header"
+    assert ps.channel_key("readme", "reset") == "readme_reset"
+    assert ps.channel_key("direct", "header") == "direct"
 
 # --------------------------------------------------------------------------- 3. Startspieler
 def test_first_mover_balanced_within_each_rep(tmp_path):

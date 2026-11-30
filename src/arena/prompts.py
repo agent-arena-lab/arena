@@ -39,7 +39,7 @@ class PromptSet:
         data = yaml.safe_load(raw.decode("utf-8"))
         missing = [k for k in REQUIRED_KEYS if k not in data]
         if missing:
-            raise ValueError(f"{path}: missing keys {missing} (Spielablauf v8 braucht prompts v8)")
+            raise ValueError(f"{path}: missing keys {missing} (Prompt-Datei unvollständig)")
         return cls(version, path, hashlib.sha256(raw).hexdigest(), data)
 
     def system_prompt(self, *, prefix: str = "", persona: str, scoring: str, pressure: bool, channel: str,

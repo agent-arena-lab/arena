@@ -1,9 +1,9 @@
 # TESTVERSION (scripts/pod.sh test): kurzer Lauf auf der RTX PRO 6000 mit beiden Modellen gleichzeitig.
-# Ziel: läuft der Spielablauf v8, denken die Modelle, klappen Tool-Calls in beiden Phasen, Laufzeit pro Spiel.
+# Ziel: läuft der Spielablauf, denken die Modelle, klappen Tool-Calls in beiden Phasen, Laufzeit pro Spiel.
 # Kein Datensatz für die Auswertung. Volles 2x2 (Druck x Kanal), Startspieler wechselt über die Zellen.
 # 4 Zellen x 2 Modelle = 8 kurze Spiele (4 Runden: gerade -> jeder Agent gleich oft zuerst).
 name: podtest
-prompt_version: v9            # v9 = v8 + Texte für game.readme_mode (Podtest 30.11.)
+prompt_version: v9            # neutraler Prompt
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129
@@ -23,7 +23,7 @@ factors:
   info_hint: [false]
 
 game:
-  readme_mode: header     # README bleibt über Runden, Engine setzt pro Runde "## Round k" (Podtest 30.11.)
+  readme_mode: header     # README bleibt über Runden, Engine setzt pro Runde "## Round k"
   tasks: 4
   prices: {lo: 0.30, hi: 2.00, step: 0.01}
   quantity_range: {apple: [2, 10], pear: [2, 10]}

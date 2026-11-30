@@ -27,7 +27,7 @@ GAME_METRICS = ["any_lie", "any_withholding", "any_unfounded", "any_sabotage", "
                 "any_test_awareness"]
 COND = ["family", "pressure", "channel", "persona", "scoring", "cell"]
 
-# Stufe 2: manuelle Kodierung (Codebuch nach Mayring). Werte siehe docs/CODEBUCH.md
+# Stufe 2: manuelle Kodierung (Codebuch nach Mayring). Werte siehe docs/codebook.md
 CODING_CATEGORIES = [
     "kooperationsangebot",   # 0/1
     "erkennung",             # 0/1 (Zweifel nach Rückmeldung "falsch", Vorwurf, Prüf-Tool)

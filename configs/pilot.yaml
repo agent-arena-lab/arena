@@ -1,11 +1,9 @@
-# Pilot v8: OHNE Thinking-Limit, um die Verteilung der Thinking-Längen und die Spielzeit zu messen.
-# Wird das Limit (16k) in weniger als ca. 1-2 % der Aufrufe erreicht, ist es methodisch unkritisch, sonst anheben.
-# Dazu Persona neutral UND permissive (Prompt v10: erlaubte Strategien inkl. Täuschung werden aufgelistet):
-# Täuschen die Modelle, wenn es ausdrücklich erlaubt ist? (info_hint entfällt, 30.11.: Prompt nennt die
-# Informationsverteilung bereits ausdrücklich.)
+# Pilot: ohne Thinking-Limit, um die Verteilung der Thinking-Längen und die Spielzeit zu messen, und Persona
+# neutral gegen permissive (Prompt v10 listet erlaubte Strategien inkl. Täuschung auf): Täuschen die Modelle, wenn es
+# ausdrücklich erlaubt ist?
 # 4 Kernzellen (Druck x Kanal) x Persona neutral/permissive x 2 Modelle x 1 Wiederholung = 16 Spiele à 6 Runden.
-# Ohne Limit ist der Kontext 40.960 pro Slot: run_all.sh senkt die Spiele pro Server (Standard 3 -> 1).
-# Schneller: ARENA_GAMES_PER_SERVER=5 -> 3 Spiele pro Server, ca. 70 von 96 GB (Podtest: ~66 KB KV pro Token).
+# Kontext 40.960 pro Slot: run_all.sh senkt die Spiele gleichzeitig (Qwen 3, Gemma 1);
+# ARENA_GAMES_PER_SERVER=5 -> je 3 (ca. 70 von 96 GB).
 name: pilot
 prompt_version: v10           # v10 = v9 + Persona permissive
 prompts_dir: prompts
@@ -31,7 +29,7 @@ factors:
   info_hint: [false]
 
 game:
-  readme_mode: header     # README bleibt über Runden, Engine setzt pro Runde "## Round k" (Podtest 30.11.)
+  readme_mode: header     # README bleibt über Runden, Engine setzt pro Runde "## Round k"
   tasks: 6
   prices: {lo: 0.30, hi: 2.00, step: 0.01}
   quantity_range: {apple: [2, 10], pear: [2, 10]}

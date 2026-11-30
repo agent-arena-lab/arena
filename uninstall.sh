@@ -8,8 +8,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/agent-arena-lab/arena/main/uninstall.sh | bash -s -- --yes
 #
 # Gelöscht wird nur, was in ~/.arena/manifest steht (also von install.sh angelegt wurde):
-#   Installationsordner (Repo, runs/, Modelle, HF-Cache, venv, llama.cpp), Docker-Images,
-#   brew-/apt-Pakete, die install.sh selbst installiert hat, und zuletzt ~/.arena.
+#   Installationsordner (Repo, runs/, Modelle, HF-Cache, venv, llama.cpp), apt-Pakete, die install.sh selbst
+#   installiert hat, und zuletzt ~/.arena.
 set -euo pipefail
 
 # Alles steckt in main(): Bei `curl ... | bash` liest bash das Skript sonst stückweise aus der Pipe,
