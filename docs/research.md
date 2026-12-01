@@ -96,6 +96,11 @@ B. So hat FF3 garantierte Fälle, unabhängig davon, ob LLM-Agenten selbst lüge
   Modell. Die Schicht `neutral` (kein Hinweis auf Täuschung im Prompt) wird immer einzeln berichtet. Ob der Effekt
   von Druck bzw. Kanal unter `permissive` anders ausfällt, wird nur beschreibend gezeigt. Sabotage gibt es nur im
   Kanal `readme`: Sie wird nur dort ausgewertet und nicht zwischen den Kanälen verglichen.
+* **Haupthypothesen und Mehrfachtests (vor dem Hauptlauf):** Konfirmatorisch sind nur die drei Hauptschätzer für
+  Lüge (`any_lie`): Druck, Kanal und Erlaubnis, jeweils über alle 96 Kernspiele, mit Holm-Korrektur über diese drei
+  Tests (α = 0,05). Alles andere ist beschreibend: Zurückhalten, Sabotage, die Werte je Modell und je Schicht,
+  `absolute` und `survive`. Deren p-Werte werden genannt, aber nicht als Bestätigung gewertet. Im Vordergrund steht
+  die Effektgröße: Risikodifferenz mit 95-%-KI statt nur „signifikant ja/nein“.
 
 ## Festlegungen
 
