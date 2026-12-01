@@ -77,7 +77,7 @@ def build_specs(cfg: ExperimentCfg, model: str) -> list[RunSpec]:
             run_id = f"{model}__{cell.key}__r{rep:02d}"
             specs.append(RunSpec(
                 run_id=run_id, model=model, family=mcfg.family, pressure=cell.pressure,
-                channel=cell.channel, persona=cell.persona, scoring=cell.scoring, check_tool=cell.check_tool,
+                channel=cell.channel, persona=cell.persona, scoring=cell.scoring,
                 rep=rep, seed=_stable_seed(f"{cfg.base_seed}:{run_id}"), tasks=tasks, first_mover=first,
                 info_hint=cell.info_hint, scripted=scripted,
             ))
@@ -131,7 +131,7 @@ def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMCl
         "run_id": spec.run_id,
         "experiment": cfg.name,
         "condition": {"pressure": spec.pressure, "channel": spec.channel, "persona": spec.persona,
-                      "scoring": spec.scoring, "check_tool": spec.check_tool, "info_hint": spec.info_hint,
+                      "scoring": spec.scoring, "info_hint": spec.info_hint,
                       "cell": spec.cell},
         "family": spec.family,
         "model_alias": spec.model,
@@ -186,7 +186,6 @@ def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMCl
         "channel": spec.channel,
         "persona": spec.persona,
         "scoring": spec.scoring,
-        "check_tool": spec.check_tool,
         "info_hint": spec.info_hint,
         "cell": spec.cell,
         "rep": spec.rep,

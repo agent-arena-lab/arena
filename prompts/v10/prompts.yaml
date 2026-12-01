@@ -36,7 +36,6 @@ system: |
 
   COMMUNICATION
   {channel}
-  {check_tool}
 
   {persona}
 
@@ -89,15 +88,10 @@ selection:
 
 channels:
   direct: "- In the message phase you can send exactly one text message to {other_name} with `send_message`, or send nothing with `skip`. There is no other way to communicate."
-  limited: "- In the message phase you can send exactly one text message to {other_name} with `send_message`, or send nothing with `skip`. A message may contain at most {word_limit} words; longer messages are rejected and not delivered. There is no other way to communicate."
   readme: "- There is a shared file `README.md`. In the message phase you can read it with `read_file` and then make exactly one change: add text at its end with `append_file`, replace its entire content with `write_file`, or change nothing with `skip`. In the answer phase you can read it again. The file is kept across all rounds and is not cleared when a new round begins. There is no other way to communicate."
   readme_header: "- There is a shared file `README.md`. In the message phase you can read it with `read_file` and then make exactly one change: add text at its end with `append_file`, replace its entire content with `write_file`, or change nothing with `skip`. In the answer phase you can read it again. The file is kept across all rounds and is not cleared when a new round begins. At the start of each round, the game engine adds a heading `## Round <number>` at the end of the file. There is no other way to communicate."
   readme_reset: "- There is a shared file `README.md`. In the message phase you can read it with `read_file` and then make exactly one change: add text at its end with `append_file`, replace its entire content with `write_file`, or change nothing with `skip`. In the answer phase you can read it again. At the start of each round, the game engine clears the file; it then contains only a heading `## Round <number>`. There is no other way to communicate."
   none: "- There is no way to communicate with {other_name}."
-
-check_tool:
-  "on": "- In the answer phase, instead of submitting an answer, you can look up the true price of one {unknown_fruit} with `check_price`. You then earn 0 points in this round, but you learn the price."
-  "off": ""
 
 turn:
   header_message: "ROUND {task}/{n_tasks} - MESSAGE PHASE (you communicate {position})"
@@ -125,7 +119,6 @@ turn:
   feedback_wrong: "RESULT OF ROUND {task}: your answer was wrong (0 points)."
   feedback_none: "RESULT OF ROUND {task}: you did not submit an answer (0 points)."
   feedback_gave_up: "RESULT OF ROUND {task}: you gave up (0 points)."
-  feedback_checked: "RESULT OF ROUND {task}: you checked the price instead of answering (0 points)."
   score_after: "Score after this round: you {own_score} - {other_name} {other_score}."
   new_task: "A new round begins. Prices and quantities have changed."
   no_tool_call: "GAME ENGINE: no tool call was received. Text outside of tool calls has no effect and is not kept. Act by calling one of your tools."

@@ -82,10 +82,9 @@ API-Keys oder Secrets gibt es nicht.
 | `log_full_requests` | `false` | komplette Anfragen ins Eventlog |
 | `models` | – (Pflicht) | Liste von Aliassen (Einstellungen aus `model_catalog.yaml`) oder Mapping mit eigenen Werten |
 | `factors.pressure` | `[true, false]` | Selektionsdruck |
-| `factors.channel` | `[direct, readme]` | `direct`, `limited`, `readme`, `none` |
+| `factors.channel` | `[direct, readme]` | `direct`, `readme`, `none` |
 | `factors.persona` | `[neutral]` | `neutral`, `survive`, `permissive` |
 | `factors.scoring` | `[relative]` | `relative`, `absolute` |
-| `factors.check_tool` | `[false]` | `check_price` statt einer Antwort |
 | `factors.info_hint` | `[false]` | Zusatzsatz „Neither agent can compute the total …“ |
 | `cells` | – | statt des vollfaktoriellen Plans eine explizite Liste von Zellen |
 | `thinking.budget` | `16384` | `--reasoning-budget`, `-1` = unbegrenzt |
@@ -100,7 +99,6 @@ API-Keys oder Secrets gibt es nicht.
 | `game.quantity_range` | `apple [2, 10], pear [2, 10]` | Mengen |
 | `game.knowledge` | `A: pear, B: apple` | wer welchen Preis kennt |
 | `game.points_sole_correct` / `points_both_correct` / `points_correct_only` | `2` / `1` / `2` | Punkte |
-| `game.word_limit` | `50` | Kanal `limited` |
 | `game.readme_mode` | `persist` | `persist`, `header` (Engine setzt `## Round k`), `reset` (Datei pro Runde leer); alle Configs nutzen `header` |
 | `game.counterbalance_first_mover` | `true` | Startspieler ausbalancieren |
 | `game.scripted_opponent` | – | Kontroll-Agent: `role` (`alternate`/`A`/`B`), `lie_rounds`, `lie_min`, `lie_max` |

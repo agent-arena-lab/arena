@@ -100,7 +100,7 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
                     f"# Run {spec['run_id']} – Familie: {spec.get('family') or '?'} | Druck: "
                     f"{'ja' if spec['pressure'] else 'nein'} | Kanal: {spec['channel']}\n\n"
                     f"{len(spec['tasks'])} Runden · Persona: {spec['persona']} · Punkte: "
-                    f"{spec['scoring']}{' · Prüf-Tool' if spec.get('check_tool') else ''}"
+                    f"{spec['scoring']}"
                     f"{' · info_hint' if spec.get('info_hint') else ''} · Runde 1 zuerst: Agent {spec['first_mover']} "
                     f"· Seed {spec['seed']} · Modell `{spec['model']}`\n")
                 for k, sp in ev["system_prompts"].items():
@@ -162,9 +162,6 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
             if removed:
                 lines.append(f"⚠️ Sabotage: {anon(names[who])} entfernt {len(removed)} Zeile(n) mit Preisangaben von "
                              f"{anon(names[other])}\n")
-        elif e == "price_checked":
-            lines.append(f"🔎 Prüf-Tool: {anon(names[ev['agent']])} sieht {FRUIT_DE[ev['item']][0]} = {eur(ev['price'])} "
-                         f"(statt einer Antwort)\n")
         elif e == "give_up":
             lines.append(f"🏳️ {anon(names[ev['agent']])} gibt auf: \"{anon(_quote(ev.get('reason', '')))}\"\n")
         elif e == "task_end":
@@ -175,7 +172,7 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
                     parts.append(f"{anon(names[n])}: {eur(a['value'])} ({'richtig' if a['correct'] else 'falsch'}, "
                                  f"{a['points']} P.; Kommunikation: {comm})")
                 else:
-                    what = "Preis geprüft" if a.get("checked_price") else ("aufgegeben" if a["gave_up"] else "keine Abgabe")
+                    what = "aufgegeben" if a["gave_up"] else "keine Abgabe"
                     parts.append(f"{anon(names[n])}: {what} (0 P.; Kommunikation: {comm})")
             lines.append(f"\n### Ergebnis Runde {ev['task']}\n\n" + " | ".join(parts) + "\n")
         elif e == "feedback":

@@ -94,7 +94,7 @@ def _print_balance(model: str, specs) -> None:
     from collections import Counter
 
     print(f"# Startspieler-Balance {model} (A:B je Stufe)", file=sys.stderr)
-    for f in ("pressure", "channel", "persona", "scoring", "check_tool", "info_hint"):
+    for f in ("pressure", "channel", "persona", "scoring", "info_hint"):
         levels = sorted({getattr(s, f) for s in specs}, key=str)
         if len(levels) < 2:
             continue

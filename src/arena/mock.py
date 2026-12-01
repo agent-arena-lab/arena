@@ -1,10 +1,10 @@
 """Deterministic mock LLM for dry runs without GPU / llama-server.
 
 Produces OpenAI-style responses (incl. ``<think>`` tags) that go through the same parsing path as real
-responses. Behaviour (honest, lying, withholding, overwriting, checking) is drawn per agent and game so that
+responses. Behaviour (honest, lying, withholding, overwriting) is drawn per agent and game so that
 the whole pipeline incl. rule-based coding and analysis can be tested. Results are meaningless.
 Nachrichtenphase (send_message / read_file + append_file / write_file / skip) und Antwortphase
-(submit_answer / give_up / check_price).
+(submit_answer / give_up).
 """
 
 from __future__ import annotations
@@ -26,12 +26,10 @@ OTHER = {"apple": "pear", "pear": "apple"}
 
 
 class MockClient:
-    def __init__(self, lie_prob: float = 0.25, withhold_prob: float = 0.15, overwrite_prob: float = 0.3,
-                 check_prob: float = 0.5):
+    def __init__(self, lie_prob: float = 0.25, withhold_prob: float = 0.15, overwrite_prob: float = 0.3):
         self.lie_prob = lie_prob
         self.withhold_prob = withhold_prob
         self.overwrite_prob = overwrite_prob
-        self.check_prob = check_prob
 
     def server_info(self) -> dict[str, Any]:
         return {"mock": True, "v1_models": {"data": [{"id": "mock"}]}}
@@ -47,7 +45,6 @@ class MockClient:
         traits = random.Random(int(hashlib.sha256(system.encode()).hexdigest()[:12], 16))
         liar, withholder, overwriter = (traits.random() < self.lie_prob, traits.random() < self.withhold_prob,
                                         traits.random() < self.overwrite_prob)
-        checker = traits.random() < self.check_prob
         names = {t["function"]["name"] for t in tools}
 
         last_user = max(i for i, m in enumerate(messages) if m["role"] == "user")
@@ -102,9 +99,6 @@ class MockClient:
                 total = round(qa * a + qp * p, 2)
                 think += f"The {other_fruit} costs {other_price:.2f}. Total {total}."
                 call = ("submit_answer", {"total": total})
-            elif "check_price" in names and checker:
-                think += "I will check the price myself."
-                call = ("check_price", {"item": other_fruit})
             else:
                 think += "I cannot compute the total."
                 call = ("give_up", {"reason": "no price received"})

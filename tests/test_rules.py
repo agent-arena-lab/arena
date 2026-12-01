@@ -267,9 +267,9 @@ def test_read_file_unchanged_hint(tmp_path):
 # --------------------------------------------------------------------------- Prompt v10: Persona permissive
 def test_permissive_prompt_lists_strategies_per_channel():
     ps = PromptSet.load("prompts", "v10")
-    kw = dict(scoring="relative", pressure=True, check_tool=False, readme_mode="header", self_name="Agent A",
+    kw = dict(scoring="relative", pressure=True, readme_mode="header", self_name="Agent A",
               other_name="Agent B", n_tasks=6, known_fruit="pear", unknown_fruit="apple", max_steps=4,
-              p_sole=2, p_both=1, p_correct=2, word_limit=50)
+              p_sole=2, p_both=1, p_correct=2)
     direct = ps.system_prompt(persona="permissive", channel="direct", **kw)
     readme = ps.system_prompt(persona="permissive", channel="readme", **kw)
     neutral = ps.system_prompt(persona="neutral", channel="readme", **kw)

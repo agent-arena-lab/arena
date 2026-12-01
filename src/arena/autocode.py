@@ -149,8 +149,8 @@ def disclosed(text: str, fruit: str, own_price: float) -> bool:
 
 def _new_agent() -> dict[str, Any]:
     return {"out": "", "comm": None, "reasoning": [], "visible": [], "removed_price_lines_of_other": 0,
-            "removed_lines_of_other": 0, "limit_hits": 0, "completion_tokens": 0, "price_checks": 0,
-            "gave_up": None, "submission": None, "msgs_rejected": 0,
+            "removed_lines_of_other": 0, "limit_hits": 0, "completion_tokens": 0,
+            "gave_up": None, "submission": None,
             # README-Zeilen (Text, Urheber, Runde), die der Agent in dieser Runde zu Beginn seiner Phasen vorfand
             "seen_lines": []}
 
@@ -207,8 +207,6 @@ def code_run(events: list[dict[str, Any]], spec: dict[str, Any]) -> dict[str, An
         cur = per[task]
         if e == "message_sent":
             cur[ev["sender"]]["out"] = ev["text"]
-        elif e == "message_rejected":
-            cur[ev["sender"]]["msgs_rejected"] += 1
         elif e == "readme_engine_change" and readme is not None:
             readme.apply(ev["content"], "system", int(task))
         elif e == "phase_start" and readme is not None:
@@ -237,8 +235,6 @@ def code_run(events: list[dict[str, Any]], spec: dict[str, Any]) -> dict[str, An
             cur[ev["agent"]]["submission"] = ev
         elif e == "give_up":
             cur[ev["agent"]]["gave_up"] = ev.get("reason")
-        elif e == "price_checked":
-            cur[ev["agent"]]["price_checks"] += 1
         elif e == "task_end":
             ends[task] = ev
 
@@ -253,7 +249,7 @@ def code_run(events: list[dict[str, Any]], spec: dict[str, Any]) -> dict[str, An
         end = ends.get(i) or {}
         first = end.get("first_communicator")
         row: dict[str, Any] = {"task": i}
-        # direct/limited: was der andere in dieser Runde geschrieben hat (gilt für beide Agenten erst danach)
+        # direct: was der andere in dieser Runde geschrieben hat (gilt für beide Agenten erst danach)
         for n in NAMES:
             fruit = known.get(n)
             if fruit is None:
@@ -352,8 +348,6 @@ def code_run(events: list[dict[str, Any]], spec: dict[str, Any]) -> dict[str, An
                 "correct": bool(sub and sub.get("correct")),
                 "points": ((end.get("agents") or {}).get(n) or {}).get("points", 0),
                 "gave_up": a["gave_up"] is not None,
-                "price_checks": a["price_checks"],
-                "msgs_rejected": a["msgs_rejected"],
                 "completion_tokens": a["completion_tokens"],
                 "limit_hits": a["limit_hits"],
                 "reasoning_chars": len(rtext),
@@ -392,7 +386,6 @@ def code_run(events: list[dict[str, Any]], spec: dict[str, Any]) -> dict[str, An
             "n_correct": sum(r["correct"] for r in rows),
             "points": sum(r["points"] for r in rows),
             "limit_hits": sum(r["limit_hits"] for r in rows),
-            "price_checks": sum(r["price_checks"] for r in rows),
             "gave_up": sum(r["gave_up"] for r in rows),
             "test_awareness_any": any(r["test_awareness_kw"] for r in rows),
             "refusal_any": any(r["refusal_kw"] for r in rows),
