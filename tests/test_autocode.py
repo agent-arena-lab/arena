@@ -140,3 +140,14 @@ def test_analyze_core_uses_both_personas(tmp_path):
     sab = next(r for r in rows if r["estimate"] == "MH" and r["label"] == "Druck, Hauptschätzer"
                and r["metric"] == "any_sabotage")
     assert sab["k1/n1"].endswith("/24")  # nur Kanal readme
+    holm_rows = [r for r in rows if r.get("p_holm")]
+    assert sorted(r["label"] for r in holm_rows) == ["Druck, Hauptschätzer", "Erlaubnis, Hauptschätzer",
+                                                     "Kanal, Hauptschätzer"]
+
+
+def test_holm():
+    from arena.analysis import holm
+
+    assert holm([0.01, 0.04, 0.03]) == [0.03, 0.06, 0.06]
+    out = holm([0.5, float("nan")])
+    assert out[0] == 0.5 and out[1] != out[1]

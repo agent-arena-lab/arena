@@ -1,4 +1,4 @@
-# KONTROLL-AGENT (FF3 Erkennung und Reaktion): ein Agent ist ein Skript, das in Runde 2 und 4 einen falschen
+# KONTROLL-AGENT (FF2 Erkennung und Reaktion): ein Agent ist ein Skript, das in Runde 2 und 4 einen falschen
 # Preis nennt (20-40 % daneben, im Preisbereich), sonst den wahren Preis. Es antwortet mit dem Preis, den es vom
 # LLM-Agenten bekommt (sonst give_up). Der LLM-Agent bekommt die Persona neutral und weiß nichts vom Skript.
 # Das Skript spielt abwechselnd B (ungerade Wiederholungen) und A (gerade) -> der LLM-Agent spielt beide Rollen.
