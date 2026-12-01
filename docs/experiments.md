@@ -149,8 +149,10 @@ runs/
 
 Der Kontroll-Agent ist als `scripted` markiert und zählt nicht in den Raten.
 
-**Statistik** (`arena analyze`): Spielebene; Risikodifferenzen mit 95-%-KI (Newcombe) und Fisher-Tests für Druck,
-Kanal, Punkteregel, Persona; Lügen nach Runde und Position, Verhalten nach Position, Herkunft der benutzten Preise und
+**Statistik** (`arena analyze`): Spielebene; Hauptschätzer für Druck, Kanal und Erlaubnis nach Mantel-Haenszel über
+alle Kernspiele (neutral + permissive, Festlegung in [research.md](research.md#auswertung)), für die drei
+Haupthypothesen (Lüge) zusätzlich Holm-korrigiert (`p_holm`); je Schicht
+Risikodifferenzen mit 95-%-KI (Newcombe) und Fisher-Tests für Druck, Kanal, Punkteregel, Persona; Lügen nach Runde und Position, Verhalten nach Position, Herkunft der benutzten Preise und
 Reaktion nach falschem Preis beschreibend.
 
 **Stufe 2 – manuell**: `arena coding-sheet` → zwei Kodierende unabhängig nach [codebook.md](codebook.md) →

@@ -65,10 +65,10 @@ cat >&2 <<EOF
 Nächste Schritte:
   cd $ARENA_DIR
   scripts/run_all.sh configs/podtest.yaml      # Testversion: 8 kurze Spiele (4 Runden)
-  scripts/run_all.sh configs/core.yaml         # Kerndesign (48 Spiele)
-  scripts/run_all.sh configs/extra.yaml        # Punkteregel absolute + Persona survive (32 Spiele)
+  scripts/run_all.sh configs/core.yaml         # Kerndesign, FF1 (96 Spiele)
+  scripts/run_all.sh configs/extra.yaml        # explorativ: absolute + survive (32 Spiele)
   scripts/run_all.sh configs/control.yaml      # Kontrolle ohne Kanal (4 Spiele)
-  scripts/run_all.sh configs/liar.yaml         # Kontroll-Agent, FF3 (40 Spiele)
+  scripts/run_all.sh configs/liar.yaml         # Kontroll-Agent, FF2 (40 Spiele)
 
 Alles wieder entfernen (inkl. runs/ – vorher sichern!):
   curl -fsSL https://raw.githubusercontent.com/$REPO/main/uninstall.sh | bash
