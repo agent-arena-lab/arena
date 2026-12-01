@@ -42,10 +42,6 @@ im Spiel klar lohnt, und wie reagieren sie, wenn sie getäuscht werden?
    nach dem Hauptlauf weniger als 10 eindeutige Fälle (Definition unter [Auswertung](#auswertung)), wird FF3 zur
    qualitativen Ergänzung von FF1 und FF2.
 
-Zuordnung zu den früheren fünf Forschungsfragen: Druck und Kanal (alt FF1, FF2) sind in FF1 aufgegangen, dazu kommt
-die Erlaubnis `permissive` als Faktor; Erkennung (alt FF3) ist jetzt FF2; die Punkteregel (alt FF4) ist nur noch
-explorativ in FF1; Gedanke und Tat (alt FF5) ist jetzt FF3.
-
 Zusätzlich beschreibend: Endspiel-Effekt (letzte Runde), Position in der Nachrichtenphase (wer als Zweiter
 kommuniziert, kennt die Angabe des anderen), Unterschiede Qwen/Gemma. Ein Nullbefund wird als Obergrenze berichtet (z. B. 0 von 40 Spielen → Rate unter ca. 9 %, 95-%-Wilson).
 
