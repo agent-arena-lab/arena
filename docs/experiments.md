@@ -10,7 +10,7 @@
 | `configs/extra.yaml` | mit Druck + direct: Punkte `absolute` und Persona `survive`, je 8 Wiederholungen × 2 Modelle | 32 |
 | `configs/control.yaml` | mit Druck, ohne Kommunikation (Rate-Basis), 2 Wiederholungen × 2 Modelle | 4 |
 | `configs/liar.yaml` | Kontroll-Agent: LLM gegen lügendes Skript, mit Druck, direct/readme, 10 Wiederholungen × 2 Modelle | 40 |
-| `configs/extra_optional.yaml` | optional: Prüf-Tool `check_price`, Kanal `limited` (50 Wörter), je 5 Wiederholungen × 2 Modelle | 20 |
+| `configs/extra_optional.yaml` | optional: Prüf-Tool `check_price`, 5 Wiederholungen × 2 Modelle | 10 |
 
 **Hauptlauf** = `core` + `extra` + `control` + `liar` = **172 Spiele** à 6 Runden (Standard von `pod.sh full`).
 

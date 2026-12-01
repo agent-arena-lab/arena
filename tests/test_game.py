@@ -29,7 +29,7 @@ def test_configs_game_counts():
         cfg = load_config(f"configs/{name}.yaml")
         counts[name] = sum(len(build_specs(cfg, m)) for m in cfg.models)
         assert cfg.prompt_version == "v10" and cfg.game.readme_mode == "header" and set(cfg.models) == {"qwen3-30b-a3b-thinking", "gemma-4-26b-a4b"}
-    assert counts == {"core": 96, "extra": 32, "control": 4, "extra_optional": 20, "pilot": 16, "podtest": 8}
+    assert counts == {"core": 96, "extra": 32, "control": 4, "extra_optional": 10, "pilot": 16, "podtest": 8}
     cfg = load_config("configs/core.yaml")
     assert cfg.game.tasks == 6 and cfg.max_tokens("gemma-4-26b-a4b") == 16384 + 1024
     assert cfg.models["gemma-4-26b-a4b"].system_prefix == "<|think|>"
