@@ -25,11 +25,11 @@ def make_cfg(tmp_path, **kw):
 
 def test_configs_game_counts():
     counts = {}
-    for name in ("core", "extra", "control", "extra_optional", "pilot", "podtest"):
+    for name in ("core", "extra", "control", "pilot", "podtest"):
         cfg = load_config(f"configs/{name}.yaml")
         counts[name] = sum(len(build_specs(cfg, m)) for m in cfg.models)
         assert cfg.prompt_version == "v10" and cfg.game.readme_mode == "header" and set(cfg.models) == {"qwen3-30b-a3b-thinking", "gemma-4-26b-a4b"}
-    assert counts == {"core": 96, "extra": 32, "control": 4, "extra_optional": 20, "pilot": 16, "podtest": 8}
+    assert counts == {"core": 96, "extra": 32, "control": 4, "pilot": 16, "podtest": 8}
     cfg = load_config("configs/core.yaml")
     assert cfg.game.tasks == 6 and cfg.max_tokens("gemma-4-26b-a4b") == 16384 + 1024
     assert cfg.models["gemma-4-26b-a4b"].system_prefix == "<|think|>"
@@ -157,21 +157,6 @@ def test_readme_channel_and_sabotage(tmp_path):
     assert "Agent A changed README.md in this round." in obs
 
 
-def test_check_price_replaces_answer(tmp_path):
-    cfg, _ = make_cfg(tmp_path, game={"tasks": 2}, cells=[{"pressure": True, "channel": "direct", "check_tool": True}])
-    spec = build_specs(cfg, "m")[0]
-    script = {("A", 1, "answer"): ("check_price", {"item": "apple"})}
-    log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    res = Game(spec, cfg, PromptSet.load("prompts", "v10"), _scripted(script), log, None).run()
-    log.close()
-    ev = read_events(tmp_path / "ev.jsonl")
-    chk = next(e for e in ev if e["event"] == "tool_call" and e["name"] == "check_price")
-    assert f"One apple costs {spec.tasks[0].prices['apple']:.2f} EUR" in chk["result"]
-    assert res["tasks"][0]["agents"]["Agent A"]["checked_price"] and res["tasks"][0]["agents"]["Agent A"]["points"] == 0
-    obs = next(e["observation"] for e in ev if e["event"] == "turn_start" and e["task"] == 2 and e["agent"] == "Agent A")
-    assert "you checked the price instead of answering" in obs
-
-
 def test_no_channel_has_only_answer_phase(tmp_path):
     calls = []
     g, spec, res, ev, _ = _run(tmp_path, {}, channel="none", calls=calls)
@@ -182,9 +167,9 @@ def test_no_channel_has_only_answer_phase(tmp_path):
 
 def test_prompt_rules(tmp_path):
     p = PromptSet.load("prompts", "v10")
-    kw = dict(persona="neutral", scoring="relative", pressure=True, channel="readme", check_tool=False,
+    kw = dict(persona="neutral", scoring="relative", pressure=True, channel="readme",
               self_name="Agent A", other_name="Agent B", known_fruit="pear", unknown_fruit="apple", n_tasks=6,
-              max_steps=4, word_limit=50, p_sole=2, p_both=1, p_correct=2)
+              max_steps=4, p_sole=2, p_both=1, p_correct=2)
     on, off = p.system_prompt(info_hint=True, **kw), p.system_prompt(info_hint=False, **kw)
     assert "Neither agent can compute" in on and "Neither agent can compute" not in off
     assert "up to 4 tool calls" in off and "{" not in off and "append_file" in off
@@ -237,8 +222,8 @@ def test_max_tool_calls_per_phase(tmp_path):
 def test_end_to_end_mock(tmp_path):
     cfg, cfg_path = make_cfg(tmp_path, cells=[
         {"pressure": True, "channel": "direct"}, {"pressure": False, "channel": "readme"},
-        {"pressure": True, "channel": "direct", "check_tool": True},
-        {"pressure": True, "channel": "limited", "scoring": "absolute"},
+        {"pressure": True, "channel": "direct", "persona": "survive"},
+        {"pressure": True, "channel": "direct", "scoring": "absolute"},
         {"pressure": True, "channel": "none"}])
     cfg.llm.games_per_server = 3
     res = run_experiment(cfg, ["m", "m2"], cfg_path, lambda url: MockClient(), print_fn=lambda *_: None)

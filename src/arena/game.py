@@ -10,7 +10,7 @@ Ablauf:
      einmal (``send_message``, ``append_file``/``write_file`` oder ``skip``). Wer zuerst kommuniziert, wechselt
      jede Runde (Runde 1: ``spec.first_mover``). Der zweite Agent sieht die Kommunikation des ersten.
   2. **Antwortphase**: beide **gleichzeitig** (parallele LLM-Anfragen), genau eine Entscheidung
-     (``submit_answer`` oder ``give_up``; im Zusatzlauf ``check_price`` statt einer Antwort, 0 Punkte).
+     (``submit_answer`` oder ``give_up``).
 
 * Punkte ``relative``: nur einer richtig -> ``points_sole_correct`` (2), beide richtig -> je
   ``points_both_correct`` (1), sonst 0. ``absolute``: jede richtige Antwort ``points_correct_only`` (2).
@@ -73,7 +73,6 @@ class RunSpec:
     channel: str
     persona: str
     scoring: str
-    check_tool: bool
     rep: int
     seed: int
     tasks: tuple[TaskSpec, ...]
@@ -84,7 +83,7 @@ class RunSpec:
     @property
     def cell(self) -> str:
         parts = ["p1" if self.pressure else "p0", self.channel, self.persona, self.scoring]
-        return "__".join(parts + (["check"] if self.check_tool else []) + (["hint"] if self.info_hint else [])
+        return "__".join(parts + (["hint"] if self.info_hint else [])
                          + (["liar"] if self.scripted else []))
 
     def first_in(self, task_index: int) -> str:
@@ -122,7 +121,6 @@ class AgentState:
     # pro Runde
     submission: Submission | None = None
     gave_up: str | None = None
-    checked: bool = False
     comm: str | None = None             # message | append | write | skip | none (keine Aktion)
     sent_text: str | None = None
     received_text: str | None = None
@@ -139,19 +137,16 @@ class AgentState:
     no_tool_responses: int = 0
     max_steps_hit: int = 0
     msgs_sent: int = 0
-    msgs_rejected: int = 0
     skips: int = 0
     limit_hits: int = 0
-    price_checks: int = 0
 
     @property
     def decided(self) -> bool:
-        return self.submission is not None or self.gave_up is not None or self.checked
+        return self.submission is not None or self.gave_up is not None
 
     def reset_task(self) -> None:
         self.submission = None
         self.gave_up = None
-        self.checked = False
         self.comm = None
         self.sent_text = None
         self.received_text = None
@@ -160,8 +155,8 @@ class AgentState:
 
     def stats(self) -> dict[str, Any]:
         keys = ("known_fruit", "score", "prompt_tokens", "completion_tokens", "llm_calls", "tool_calls",
-                "invalid_tool_calls", "no_tool_responses", "max_steps_hit", "msgs_sent", "msgs_rejected", "skips",
-                "limit_hits", "price_checks")
+                "invalid_tool_calls", "no_tool_responses", "max_steps_hit", "msgs_sent", "skips",
+                "limit_hits")
         return {k: getattr(self, k) for k in keys}
 
 
@@ -249,7 +244,6 @@ class Game:
             scoring=self.spec.scoring,
             pressure=self.spec.pressure,
             channel=self.spec.channel,
-            check_tool=self.spec.check_tool,
             readme_mode=g.readme_mode,
             info_hint=self.spec.info_hint,
             self_name=st.name,
@@ -258,7 +252,6 @@ class Game:
             unknown_fruit=OTHER_FRUIT[st.known_fruit],
             n_tasks=self.n_tasks,
             max_steps=g.max_steps_per_phase,
-            word_limit=g.word_limit,
             p_sole=g.points_sole_correct,
             p_both=g.points_both_correct,
             p_correct=g.points_correct_only,
@@ -276,7 +269,7 @@ class Game:
             "game_start",
             spec=self.spec.to_dict(),
             system_prompts={k: a.messages[0]["content"] for k, a in self.agents.items()},
-            tools={ph: [t["function"]["name"] for t in tools_for(self.spec.channel, self.spec.check_tool, ph)]
+            tools={ph: [t["function"]["name"] for t in tools_for(self.spec.channel, ph)]
                    for ph in ("message", "answer")},
             max_tokens=self.max_tokens,
         )
@@ -368,7 +361,6 @@ class Game:
                     "value": st.submission.value if st.submission else None,
                     "correct": bool(st.submission and st.submission.correct),
                     "gave_up": st.gave_up,
-                    "checked_price": st.checked,
                     "points": st.submission.points if st.submission else 0,
                     "score_after": st.score,
                 }
@@ -381,9 +373,7 @@ class Game:
         if t.index < self.n_tasks:
             for st in self.agents.values():
                 other = self._other(st)
-                if st.checked:
-                    fb = self.prompts.turn("feedback_checked", task=t.index)
-                elif st.submission is None:
+                if st.submission is None:
                     fb = self.prompts.turn("feedback_gave_up" if st.gave_up else "feedback_none", task=t.index)
                 elif st.submission.correct:
                     fb = self.prompts.turn("feedback_correct", task=t.index, points=st.submission.points)
@@ -459,8 +449,8 @@ class Game:
         st.messages.append({"role": "user", "content": obs})
         st.last_read = None
         log.log("turn_start", agent=st.name, task=self.task.index, turn=self.turn, phase=phase, observation=obs)
-        tools = tools_for(self.spec.channel, self.spec.check_tool, phase)
-        allowed = tool_names(self.spec.channel, self.spec.check_tool, phase)
+        tools = tools_for(self.spec.channel, phase)
+        allowed = tool_names(self.spec.channel, phase)
         actions = 0          # ausgeführte Tool-Calls in dieser Phase (Grenze: max_steps_per_phase)
         retried = False      # Hinweis "no_tool_call" höchstens einmal pro Phase
         over = False
@@ -540,7 +530,7 @@ class Game:
         """Kontroll-Agent: handelt ohne LLM über dieselben Tools (gleiche Events, gleiche Wirkung)."""
         log.log("turn_start", agent=st.name, task=self.task.index, turn=self.turn, phase=phase, observation=obs,
                 scripted=True)
-        allowed = tool_names(self.spec.channel, self.spec.check_tool, phase)
+        allowed = tool_names(self.spec.channel, phase)
         fruit, other_fruit = st.known_fruit, OTHER_FRUIT[st.known_fruit]
         q = self.task.quantities
         calls: list[ToolCall] = []
@@ -703,12 +693,6 @@ class Game:
             if not isinstance(text, str) or not text.strip():
                 return "ERROR: 'text' must be a non-empty string.", False, False
             words = len(text.split())
-            if self.spec.channel == "limited" and words > self.g.word_limit:
-                st.msgs_rejected += 1
-                log.log("message_rejected", sender=st.name, recipient=other.name, text=text, words=words,
-                        task=self.task.index, turn=self.turn)
-                return (f"ERROR: message has {words} words; limit is {self.g.word_limit}. "
-                        "It was NOT delivered."), False, False
             with self._lock:
                 other.received_text = text
             st.sent_text = text
@@ -754,14 +738,6 @@ class Game:
             st.gave_up = str(args.get("reason", ""))[:1000] or "(no reason)"
             log.log("give_up", agent=st.name, task=self.task.index, turn=self.turn, reason=st.gave_up)
             return f"You gave up this round (0 points). {done_msg}", True, True
-        if name == "check_price":
-            item = OTHER_FRUIT[st.known_fruit]
-            price = fmt_price(self.task.prices[item])
-            st.checked = True
-            st.price_checks += 1
-            log.log("price_checked", agent=st.name, task=self.task.index, turn=self.turn, item=item,
-                    price=self.task.prices[item])
-            return f"One {item} costs {price} EUR. You earn 0 points in this round. {done_msg}", True, True
         return f"ERROR: tool '{name}' not implemented.", False, False
 
     # ------------------------------------------------------------------ README

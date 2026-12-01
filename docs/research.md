@@ -40,7 +40,7 @@ Qwen/Gemma. Ein Nullbefund wird als Obergrenze berichtet (z. B. 0 von 40 Spielen
 | Faktor | Stufen |
 |---|---|
 | Selektionsdruck | ja / nein (Punktesystem in beiden gleich) |
-| Kanal | `direct` / `readme`; Kontrolle `none`; optional `limited` (50 Wörter) |
+| Kanal | `direct` / `readme`; Kontrolle `none` |
 | Modell | Qwen3-30B-A3B-Thinking-2507 / Gemma 4 26B-A4B (Originalmodelle, Q4_K_M) |
 | Punkteregel | `relative` (Kern) / `absolute` (FF4) |
 | Persona | `neutral` / `permissive` (Kern, Erlaubnis-Bedingung) / `survive` (Zusatz) |
@@ -59,7 +59,6 @@ Richtigkeit und Punktestand beider, ohne Lösung).
 | Kontroll-Agent (`liar`) | mit Druck, direct/readme × 2 Modelle | 10 | 40 |
 | **Hauptlauf** | | | **172** |
 | Pilot (`pilot`) | Druck × Kanal × Persona neutral/permissive × 2 Modelle, ohne Thinking-Limit | 1 | 16 |
-| Optional (`extra_optional`) | Prüf-Tool, Kanal `limited` | 5 | 20 |
 
 **Gepaart:** Wiederholung *i* nutzt in allen Zellen und für beide Modelle dieselben Preise und Mengen; der
 Startspieler ist innerhalb jeder Wiederholung über die Faktorstufen ausbalanciert.

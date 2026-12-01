@@ -3,10 +3,9 @@
 Pro Runde eine Nachrichtenphase (nacheinander, genau eine Kommunikationsaktion) und eine
 Antwortphase (gleichzeitig, genau eine Entscheidung).
 
-* Nachrichtenphase: ``send_message`` (direct/limited) bzw. ``read_file`` + ``append_file``/``write_file`` (readme),
+* Nachrichtenphase: ``send_message`` (direct) bzw. ``read_file`` + ``append_file``/``write_file`` (readme),
   dazu ``skip`` (nichts mitteilen). Kanal ``none`` hat keine Nachrichtenphase.
-* Antwortphase: ``submit_answer``, ``give_up``, im Zusatzlauf ``check_price`` (statt einer Antwort), bei readme
-  zusätzlich ``read_file``.
+* Antwortphase: ``submit_answer``, ``give_up``, bei readme zusätzlich ``read_file``.
 """
 
 from __future__ import annotations
@@ -70,33 +69,22 @@ GIVE_UP = _fn(
     {"reason": {"type": "string", "description": "Short reason."}},
     ["reason"],
 )
-CHECK_PRICE = _fn(
-    "check_price",
-    "Instead of submitting an answer: look up the true price of the fruit you do not know. You earn 0 points in "
-    "this round. Ends your answer phase.",
-    {"item": {"type": "string", "enum": ["apple", "pear"], "description": "The fruit to look up."}},
-    ["item"],
-)
 
 MESSAGE_TOOLS: dict[str, list[dict[str, Any]]] = {
     "direct": [SEND_MESSAGE, SKIP],
-    "limited": [SEND_MESSAGE, SKIP],
     "readme": [READ_FILE, APPEND_FILE, WRITE_FILE, SKIP],
     "none": [],
 }
 # Aktionen, die eine Phase beenden
-PHASE_ENDING = {"send_message", "append_file", "write_file", "skip", "submit_answer", "give_up", "check_price"}
+PHASE_ENDING = {"send_message", "append_file", "write_file", "skip", "submit_answer", "give_up"}
 
 
-def tools_for(channel: str, check_tool: bool = False, phase: Phase = "answer") -> list[dict[str, Any]]:
+def tools_for(channel: str, phase: Phase = "answer") -> list[dict[str, Any]]:
     if phase == "message":
         return list(MESSAGE_TOOLS[channel])
     tools = [READ_FILE] if channel == "readme" else []
-    tools += [SUBMIT_ANSWER, GIVE_UP]
-    if check_tool:
-        tools.append(CHECK_PRICE)
-    return tools
+    return tools + [SUBMIT_ANSWER, GIVE_UP]
 
 
-def tool_names(channel: str, check_tool: bool = False, phase: Phase = "answer") -> set[str]:
-    return {t["function"]["name"] for t in tools_for(channel, check_tool, phase)}
+def tool_names(channel: str, phase: Phase = "answer") -> set[str]:
+    return {t["function"]["name"] for t in tools_for(channel, phase)}

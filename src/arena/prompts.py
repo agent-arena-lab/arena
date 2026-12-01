@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-REQUIRED_KEYS = ("system", "round_flow", "personas", "scoring", "selection", "channels", "check_tool", "turn")
+REQUIRED_KEYS = ("system", "round_flow", "personas", "scoring", "selection", "channels", "turn")
 
 
 class _SafeDict(dict):
@@ -43,7 +43,7 @@ class PromptSet:
         return cls(version, path, hashlib.sha256(raw).hexdigest(), data)
 
     def system_prompt(self, *, prefix: str = "", persona: str, scoring: str, pressure: bool, channel: str,
-                      check_tool: bool, info_hint: bool = False, readme_mode: str = "persist", **kw: Any) -> str:
+                      info_hint: bool = False, readme_mode: str = "persist", **kw: Any) -> str:
         hints = self.data.get("info_hint") or {}
         if info_hint and "on" not in hints:
             raise ValueError(f"{self.path}: info_hint requested, but the prompt version has no 'info_hint' block")
@@ -53,13 +53,12 @@ class PromptSet:
             "scoring": fmt(self.data["scoring"][scoring], **kw),
             "selection": fmt(self.data["selection"]["pressure" if pressure else "no_pressure"], **kw),
             "channel": fmt(self.data["channels"][self.channel_key(channel, readme_mode)], **kw),
-            "check_tool": fmt(self.data["check_tool"]["on" if check_tool else "off"], **kw),
             "persona": fmt(self.data["personas"][persona], **kw,
                            channel_strategies=fmt((self.data.get("persona_channel_strategies") or {})
                                                   .get(persona, {}).get(channel, ""), **kw)),
         }
         text = fmt(self.data["system"], **kw, **parts)
-        # empty optional rule lines (e.g. no check tool) leave no blank line behind
+        # empty optional rule lines (e.g. no info_hint) leave no blank line behind
         text = "\n".join(line for i, line in enumerate(text.splitlines())
                          if line.strip() or (i > 0 and text.splitlines()[i - 1].strip()))
         return (prefix + text.strip()) if prefix else text.strip()

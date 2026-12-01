@@ -30,7 +30,6 @@ factors:
   channel: [direct, readme]
   persona: [neutral, permissive]
   scoring: [relative]
-  check_tool: [false]
   info_hint: [false]
 
 game:
