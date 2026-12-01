@@ -4,7 +4,6 @@
 
 | Config | Inhalt | Spiele |
 |---|---|---|
-| `configs/podtest.yaml` | Testversion: Druck × Kanal (direct/readme) × 2 Modelle, 4 Runden, Thinking-Limit 8.192 | 8 |
 | `configs/pilot.yaml` | Druck × Kanal × Persona neutral/permissive × 2 Modelle, ohne Thinking-Limit | 16 |
 | `configs/core.yaml` | Kern: Druck ja/nein × Kanal direct/readme × Persona neutral/permissive × 6 Wiederholungen × 2 Modelle | 96 |
 | `configs/extra.yaml` | mit Druck + direct: Punkte `absolute` und Persona `survive`, je 8 Wiederholungen × 2 Modelle | 32 |
