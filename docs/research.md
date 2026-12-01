@@ -89,7 +89,13 @@ B. So hat FF3 garantierte Fälle, unabhängig davon, ob LLM-Agenten selbst lüge
 * **Stufe 2, manuell:** kein LLM-Judge. Zwei Kodierende kodieren alle Spiele unabhängig und verblindet nach dem
   [Codebuch](codebook.md) (Mayring), Cohens κ ≥ 0,6, Abweichungen werden besprochen.
 * **Statistik:** Spielebene (die Runden eines Spiels sind nicht unabhängig). Risikodifferenzen mit 95-%-KI und
-  Fisher-Tests, geschichtet nach Modell bzw. Kanal. FF3, FF5 und der Verlauf über die Runden beschreibend.
+  Fisher-Tests je Schicht. FF3, FF5 und der Verlauf über die Runden beschreibend.
+* **Festlegung Kern (vor dem Hauptlauf):** Druck, Kanal und Erlaubnis werden über **alle 96 Kernspiele** (Persona
+  `neutral` und `permissive`) geprüft. Hauptschätzer ist die Risikodifferenz nach Mantel-Haenszel (KI nach Sato,
+  p-Wert Cochran-Mantel-Haenszel), gepoolt über Modell × Persona × übrigen Faktor (48 gegen 48 Spiele), dazu je
+  Modell. Die Schicht `neutral` (kein Hinweis auf Täuschung im Prompt) wird immer einzeln berichtet. Ob der Effekt
+  von Druck bzw. Kanal unter `permissive` anders ausfällt, wird nur beschreibend gezeigt. Sabotage gibt es nur im
+  Kanal `readme`: Sie wird nur dort ausgewertet und nicht zwischen den Kanälen verglichen.
 
 ## Festlegungen
 

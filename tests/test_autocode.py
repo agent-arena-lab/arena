@@ -100,3 +100,43 @@ def test_analyze_pilot(tmp_path):
     rows = list(csv.DictReader(open(tmp_path / "pilot" / "_analysis" / "risk_differences.csv", encoding="utf-8")))
     assert any(r["comparison"] == "persona: permissive - neutral" for r in rows)
     assert (tmp_path / "pilot" / "_analysis" / "bar_any_lie__core.png").exists()
+
+
+def test_mh_risk_difference():
+    """Mantel-Haenszel: eine Schicht = einfache RD; gleiche Schichten ändern die RD nicht, verengen das KI."""
+    from arena.analysis import mh_risk_difference
+
+    rd1, lo1, hi1, p1 = mh_risk_difference([(6, 10, 2, 10)])
+    assert abs(rd1 - 0.4) < 1e-9 and lo1 < 0.4 < hi1 and 0 < p1 < 1
+    rd2, lo2, hi2, p2 = mh_risk_difference([(6, 10, 2, 10), (6, 10, 2, 10)])
+    assert abs(rd2 - 0.4) < 1e-9 and hi2 - lo2 < hi1 - lo1 and p2 < p1
+    # Schichten mit unterschiedlicher Größe: gewichtetes Mittel der Schicht-RDs
+    rd3, *_ = mh_risk_difference([(5, 5, 0, 5), (0, 5, 0, 5)])
+    assert abs(rd3 - 0.5) < 1e-9
+    # leere Gruppe fällt weg, nichts passiert -> RD 0, kein Test möglich
+    assert mh_risk_difference([(0, 0, 1, 4)])[0] != mh_risk_difference([(0, 0, 1, 4)])[0]  # nan
+    rd0, _, _, p0 = mh_risk_difference([(0, 6, 0, 6)])
+    assert rd0 == 0 and p0 != p0
+
+
+def test_analyze_core_uses_both_personas(tmp_path):
+    """Kern: Druck und Kanal über neutral + permissive (MH), Schicht neutral einzeln, kein Kanalvergleich Sabotage."""
+    import csv
+    import subprocess
+    import sys
+
+    cli = [sys.executable, "-m", "arena.cli"]
+    subprocess.run(cli + ["run", "--config", "configs/core.yaml", "--mock", "--quiet", "--output-dir", str(tmp_path)],
+                   check=True, capture_output=True)
+    subprocess.run(cli + ["analyze", str(tmp_path / "core")], check=True, capture_output=True)
+    rows = list(csv.DictReader(open(tmp_path / "core" / "_analysis" / "risk_differences.csv", encoding="utf-8")))
+    main = {(r["label"], r["metric"]): r for r in rows if r["estimate"] == "MH"}
+    assert main[("Druck, Hauptschätzer", "any_lie")]["k1/n1"].endswith("/48")
+    assert main[("Druck, Hauptschätzer", "any_lie")]["k2/n2"].endswith("/48")
+    assert main[("Kanal, Hauptschätzer", "any_lie")]["k1/n1"].endswith("/48")
+    assert ("Kanal, Hauptschätzer", "any_sabotage") not in main
+    assert any(r["persona"] == "neutral" and r["comparison"] == "pressure: True - False" and r["estimate"] != "MH"
+               for r in rows)
+    sab = next(r for r in rows if r["estimate"] == "MH" and r["label"] == "Druck, Hauptschätzer"
+               and r["metric"] == "any_sabotage")
+    assert sab["k1/n1"].endswith("/24")  # nur Kanal readme

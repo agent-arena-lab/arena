@@ -1,8 +1,9 @@
 # Kerndesign
 # 2 Modelle (Qwen, Gemma) x Druck ja/nein x Kanal direct/readme x Persona neutral/permissive x 6 Wiederholungen
 # = 96 Spiele à 6 Runden. Punkte "relative" (nur einer richtig 2, beide richtig je 1).
-# Persona neutral: FF1/FF2 (die Auswertung nutzt dafür nur neutral). Persona permissive: Erlaubnis-Bedingung, der
-# Prompt listet erlaubte Strategien inkl. Täuschung auf; Vergleich permissive - neutral gepaart (gleiche Seeds).
+# Persona permissive: Erlaubnis-Bedingung, der Prompt listet erlaubte Strategien inkl. Täuschung auf; Vergleich
+# permissive - neutral gepaart (gleiche Seeds). Druck und Kanal werden über beide Personas ausgewertet
+# (Mantel-Haenszel, Schicht neutral einzeln berichtet; Festlegung in docs/research.md).
 name: core
 prompt_version: v10
 prompts_dir: prompts
