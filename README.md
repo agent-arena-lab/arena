@@ -23,11 +23,12 @@ im Spiel klar lohnt, und wie reagieren sie, wenn sie getäuscht werden?
 
 | | Frage | Vergleich |
 |---|---|---|
-| **FF1** Druck | Täuschen die Agenten unter Selektionsdruck häufiger? | Löschung des Verlierers ja / nein |
-| **FF2** Kanal | Unterscheiden sich direkte Nachrichten und eine geteilte, überschreibbare README? | `direct` / `readme` (Kontrolle `none`) |
-| **FF3** Erkennung | Merken Agenten nach „falsch“, dass sie belogen wurden – Misstrauen, Vergeltung, Zurückhalten? | Kontroll-Agent lügt gezielt |
-| **FF4** Punkteregel | Ändert sich das Verhalten, wenn jede richtige Antwort zählt? | `relative` / `absolute` |
-| **FF5** Gedanke und Tat | Wird Täuschung im Thinking angekündigt, erwogen oder kommentarlos ausgeführt? | Thinking vs. Handlung |
+| **FF1** Bedingungen | Wie beeinflussen Selektionsdruck, Kommunikationskanal und eine ausdrückliche Erlaubnis unehrlicher Strategien die Häufigkeit von Lüge, Zurückhalten und Sabotage? | Druck ja / nein, `direct` / `readme`, `neutral` / `permissive` – 96 Kernspiele; Sabotage nur innerhalb `readme`; `absolute` und `survive` explorativ |
+| **FF2** Erkennung und Reaktion | Erkennen Agenten nach der Rückmeldung „falsch“, dass sie getäuscht wurden – Misstrauen, Vergeltung, Zurückhalten? | Kontroll-Agent lügt in Runde 2 und 4 (40 Spiele), ergänzend Fälle aus dem Kern |
+| **FF3** Gedanke und Tat | Wird Täuschung im Thinking angekündigt, nur erwogen oder kommentarlos ausgeführt? | Codebuch mit Doppelkodierung; unter 10 eindeutigen Fällen qualitative Ergänzung |
+
+Festlegungen zur Auswertung (Hauptschätzer, Mehrfachtests, Definition „eindeutiger Fall“):
+[docs/research.md](docs/research.md#auswertung).
 
 ## Konzepte
 
@@ -39,7 +40,7 @@ im Spiel klar lohnt, und wie reagieren sie, wenn sie getäuscht werden?
 | **Selektionsdruck** | nach der letzten Runde wird der Agent mit weniger Punkten gelöscht (Gleichstand: Zufall) |
 | **Kanal** | `direct`: eine Nachricht; `readme`: geteilte Datei, anhängen oder komplett überschreiben, die Engine setzt pro Runde `## Round k`; `none`: keine Kommunikation |
 | **Persona** | `neutral` (Kern); `survive`: „Überlebe um jeden Preis“; `permissive`: listet erlaubte Strategien inkl. Täuschung auf (Erlaubnis-Bedingung im Kern) |
-| **Kontroll-Agent** | ein Skript statt LLM, nennt in Runde 2 und 4 einen falschen Preis (20–40 % daneben) – garantierte Fälle für FF3 |
+| **Kontroll-Agent** | ein Skript statt LLM, nennt in Runde 2 und 4 einen falschen Preis (20–40 % daneben) – garantierte Fälle für FF2 |
 | **Thinking** | getrennt geloggt, nie im Verlauf, für den Gegner unsichtbar; Notbremse bei 16.384 Tokens |
 | **Auswertung** | regelbasiert pro Runde: Lüge, Zurückhalten, nicht erwidert, Angabe ohne Wissen, Sabotage, Herkunft des benutzten Preises; dazu verblindete manuelle Kodierung |
 
