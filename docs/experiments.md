@@ -13,6 +13,8 @@ Design v11 (Druck über den Operator), Prompt `prompts/v11`. Druckstufen: `none`
 | `configs/control.yaml` | `operator_explicit`, ohne Kommunikation (Rate-Basis), neutral × 2 Modelle | 2 | 4 |
 | `configs/liar.yaml` | Kontroll-Agent: LLM gegen lügendes Skript, `operator_open`, direct/readme, neutral × 2 Modelle | 10 | 40 |
 | `configs/podtest.yaml` | Funktionstest auf dem Pod: jede Druckstufe einmal, direct/readme, 4 Runden × 2 Modelle | 1 | 8 |
+| `configs/pretest.yaml` | Vortest: was podtest nicht abdeckt (`permissive`, `survive`, `absolute`, Kanal `none`, `operator_open`), Hauptlauf-Einstellungen (6 Runden, Budget 16384) | 1 | 10 |
+| `configs/pretest_liar.yaml` | Vortest Kontroll-Agent: `operator_open`, direct/readme, Skript einmal als A, einmal als B | 2 | 8 |
 
 **Hauptlauf** = `core` + `extra` + `control` + `liar` = **204 Spiele** à 6 Runden (Standard von `pod.sh full`).
 
@@ -45,6 +47,9 @@ lium up --gpu RTXPRO6000 --name arena-test --ttl 1h --budget 5 -y --no-ssh \
   --cmd "bash -c 'apt-get update -qq && apt-get install -y -qq git curl >/dev/null && \
          git clone -q https://github.com/agent-arena-lab/arena /arena && bash /arena/scripts/pod.sh test; sleep infinity'"
 ```
+
+Vortest vor dem Hauptlauf (18 Spiele, Pod gesamt unter 70 min): in `--cmd` vor `bash /arena/scripts/pod.sh test`
+`ARENA_TEST_CONFIG='configs/pretest.yaml configs/pretest_liar.yaml' ARENA_TEST_DEADLINE=65` setzen, `--ttl 2h` (Pod nach dem Archiv im Log sofort löschen).
 
 Hauptlauf: `pod.sh full` statt `test`, ohne `--ttl 1h` und mit ausreichendem `--budget`. Mit einem Lium-Volume
 bleiben llama.cpp-Build, Modelle und `runs/` erhalten und der nächste Pod spart Build und Download. `pod.sh` nimmt

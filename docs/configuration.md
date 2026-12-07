@@ -43,7 +43,8 @@ API-Keys oder Secrets gibt es nicht.
 | `ARENA_QUIET` | `0` | `1` = keine Zeile pro Zug |
 | `ARENA_GROUP_MINUTES` | – | Zeitdeckel pro Gruppe: danach keine neuen Spiele, harter Abbruch nach weiteren 25 % (mind. 5 min) |
 | `ARENA_CONFIGS` | `configs/core.yaml configs/extra.yaml configs/control.yaml configs/liar.yaml` | Blöcke für `pod.sh full` |
-| `ARENA_TEST_CONFIG` | `configs/podtest.yaml` | Config für `pod.sh test` |
+| `ARENA_TEST_CONFIG` | `configs/podtest.yaml` | Config(s) für `pod.sh test`, mehrere durch Leerzeichen getrennt = nacheinander |
+| `ARENA_TEST_RESERVE` | `20` | Minuten, die `pod.sh test` für jede noch folgende Config freihält |
 | `ARENA_TEST_MODELS` | aus der Config | Modelle für `pod.sh test` |
 | `ARENA_TEST_DEADLINE` | `50` | Minuten ab Start bis Ende der Spiele (`pod.sh test`) |
 | `ARENA_VOLUME` | `/workspace`, falls Mountpoint | Volume für llama.cpp, Modelle und `runs/` |

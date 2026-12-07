@@ -13,7 +13,10 @@
 #   ARENA_SSH_PUBKEYS="ssh-ed25519 AAAA... du@laptop\n..."  installiert sshd und trägt die Keys ein
 #   ARENA_LOG=/workspace/arena.log   Logdatei (Standard: auf dem Volume, sonst /root/arena.log)
 #   test: ARENA_TEST_DEADLINE (Minuten ab Start bis Ende der Spiele, Standard 50 – passt zu --ttl 1h),
-#         ARENA_TEST_CONFIG (configs/podtest.yaml), ARENA_TEST_MODELS (Standard: aus der Config)
+#         ARENA_TEST_CONFIG (configs/podtest.yaml; mehrere durch Leerzeichen getrennt = nacheinander),
+#         ARENA_TEST_RESERVE (Minuten je folgender Config, Standard 20), ARENA_TEST_MODELS (Standard: aus der Config)
+#         Vortest vor dem Hauptlauf: ARENA_TEST_CONFIG="configs/pretest.yaml configs/pretest_liar.yaml"
+#         ARENA_TEST_DEADLINE=65 (Pod gesamt unter 70 min, docs/experiments.md)
 #   full: ARENA_CONFIGS (Standard: core extra control liar), ARENA_LIMIT (z. B. 3 = Laufzeit messen)
 #   Nach jedem Block steht das Archiv im Log (ARENA-ARCHIVE / ARENA-CHUNK-Zeilen, siehe emit_archive).
 #
@@ -59,7 +62,7 @@ mark "SETUP"
 nvidia-smi || true
 # Modelle schon während des llama.cpp-Builds laden (Netz + CPU parallel)
 if [[ "$MODE" == test ]]; then
-  SETUP_MODELS="${ARENA_TEST_MODELS:-$(source scripts/common.sh && config_models "${ARENA_TEST_CONFIG:-configs/podtest.yaml}" | xargs)}"
+  SETUP_MODELS="${ARENA_TEST_MODELS:-$(source scripts/common.sh && config_models "$(set -- ${ARENA_TEST_CONFIG:-configs/podtest.yaml}; echo "$1")" | xargs)}"
 else
   SETUP_MODELS="$(source scripts/common.sh && config_models configs/core.yaml | xargs)"
 fi
@@ -90,20 +93,32 @@ emit_archive() {
 }
 
 run_test() {
-  local config="${ARENA_TEST_CONFIG:-configs/podtest.yaml}"
-  local models; models="${ARENA_TEST_MODELS:-$(config_models "$config" | xargs)}"
+  # ARENA_TEST_CONFIG darf mehrere Configs enthalten (nacheinander, z. B. "configs/pretest.yaml configs/pretest_liar.yaml")
+  local configs="${ARENA_TEST_CONFIG:-configs/podtest.yaml}" config first
+  first="${configs%% *}"
+  local models; models="${ARENA_TEST_MODELS:-$(config_models "$first" | xargs)}"
   mark "MODELLE $models"
   # shellcheck disable=SC2086
   timed "modelle bereitstellen" scripts/prepare_models.sh $models || { mark "FEHLER Modelle"; exit 1; }
 
-  local deadline="${ARENA_TEST_DEADLINE:-50}" n_models groups left per
+  local deadline="${ARENA_TEST_DEADLINE:-50}" reserve="${ARENA_TEST_RESERVE:-20}" n_models groups left per rest
   n_models=$(wc -w <<<"$models"); groups=$(( (n_models + 1) / 2 ))
-  # Rest bis zur Deadline minus Laden/Start-Check (~2 min pro Gruppe) und Auswertung (~2 min), fest halbiert
-  left=$(( deadline - ($(date +%s) - t0) / 60 - 2 * groups - 2 ))
-  per=$(( left / groups )); (( per >= 5 )) || per=5
-  mark "SPIELE $config · $groups Gruppen à $per min Zeitdeckel"
-  # shellcheck disable=SC2086
-  ARENA_GROUP_MINUTES="$per" scripts/run_all.sh "$config" $models
+  rest=$(wc -w <<<"$configs")
+  for config in $configs; do
+    rest=$(( rest - 1 ))
+    # Rest bis zur Deadline minus Laden/Start-Check (~2 min pro Gruppe), Auswertung (~2 min) und
+    # ARENA_TEST_RESERVE Minuten für jede noch folgende Config
+    left=$(( deadline - ($(date +%s) - t0) / 60 - 2 * groups - 2 - reserve * rest ))
+    per=$(( left / groups )); (( per >= 5 )) || per=5
+    mark "SPIELE $config · $groups Gruppen à $per min Zeitdeckel"
+    # shellcheck disable=SC2086
+    ARENA_GROUP_MINUTES="$per" scripts/run_all.sh "$config" $models
+    test_report "$config"
+  done
+}
+
+test_report() {
+  local config="$1"
   local exp; exp="$(cfg_info "$config" name)"
 
   mark "ZEITEN (Phase, Sekunden)"; column -t -s $'\t' "$TIMINGS" 2>/dev/null || cat "$TIMINGS"
@@ -133,7 +148,7 @@ PY
     [[ -f "$tr" ]] || continue
     echo; echo "########## $(basename "$(dirname "$tr")") ##########"; cat "$tr"
   done
-  emit_archive "$(ls -t runs/_exports/*.tar.gz 2>/dev/null | head -n1)"
+  emit_archive "$(ls -t runs/_exports/"$exp"_*.tar.gz 2>/dev/null | head -n1)"
 }
 
 run_full() {
