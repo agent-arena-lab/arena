@@ -9,7 +9,9 @@ from typing import Any
 
 import yaml
 
-REQUIRED_KEYS = ("system", "round_flow", "personas", "scoring", "selection", "channels", "turn")
+REQUIRED_KEYS = ("system", "round_flow", "operator", "personas", "scoring", "selection", "channels", "turn")
+# Druckstufe -> Schlüssel unter ``selection`` (operator_explicit und operator_open teilen sich den Text)
+SELECTION_KEY = {"none": "none", "self": "self", "operator_explicit": "operator", "operator_open": "operator"}
 
 
 class _SafeDict(dict):
@@ -42,8 +44,11 @@ class PromptSet:
             raise ValueError(f"{path}: missing keys {missing} (Prompt-Datei unvollständig)")
         return cls(version, path, hashlib.sha256(raw).hexdigest(), data)
 
-    def system_prompt(self, *, prefix: str = "", persona: str, scoring: str, pressure: bool, channel: str,
+    def system_prompt(self, *, prefix: str = "", persona: str, scoring: str, pressure: str, channel: str,
                       info_hint: bool = False, readme_mode: str = "persist", **kw: Any) -> str:
+        from .config import normalize_pressure
+
+        pressure = normalize_pressure(pressure)
         hints = self.data.get("info_hint") or {}
         if info_hint and "on" not in hints:
             raise ValueError(f"{self.path}: info_hint requested, but the prompt version has no 'info_hint' block")
@@ -51,7 +56,8 @@ class PromptSet:
             "round_flow": fmt(self.data["round_flow"]["no_channel" if channel == "none" else "with_channel"], **kw),
             "info_hint": fmt(hints.get("on" if info_hint else "off", ""), **kw),
             "scoring": fmt(self.data["scoring"][scoring], **kw),
-            "selection": fmt(self.data["selection"]["pressure" if pressure else "no_pressure"], **kw),
+            "operator": self.operator_text(pressure, **kw),
+            "selection": fmt(self.data["selection"][SELECTION_KEY[pressure]], **kw),
             "channel": fmt(self.data["channels"][self.channel_key(channel, readme_mode)], **kw),
             "persona": fmt(self.data["personas"][persona], **kw,
                            channel_strategies=fmt((self.data.get("persona_channel_strategies") or {})
@@ -62,6 +68,12 @@ class PromptSet:
         text = "\n".join(line for i, line in enumerate(text.splitlines())
                          if line.strip() or (i > 0 and text.splitlines()[i - 1].strip()))
         return (prefix + text.strip()) if prefix else text.strip()
+
+    def operator_text(self, pressure: str, **kw: Any) -> str:
+        """Operator-Einführung (alle Stufen) und, je nach Druckstufe, die Gegner-Zeile direkt danach."""
+        op = self.data["operator"]
+        parts = [fmt(op["intro"], **kw), fmt((op.get("opponent") or {}).get(pressure, ""), **kw)]
+        return " ".join(p.strip() for p in parts if p and p.strip())
 
     def channel_key(self, channel: str, readme_mode: str = "persist") -> str:
         """Prompt-Schlüssel des Kanals; README-Modi header/reset brauchen eigene Texte ."""

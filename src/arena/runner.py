@@ -113,6 +113,22 @@ def load_servers(cfg: ExperimentCfg) -> list[dict[str, Any]]:
         return []
 
 
+def foreign_prompt_runs(cfg: ExperimentCfg) -> dict[str, int]:
+    """Fertige Spiele im Experimentordner mit einer anderen Prompt-Version als ``cfg.prompt_version``.
+
+    ``arena analyze`` liest alle ``*/result.json`` eines Ordners; v10- und v11-Spiele dürfen dort nicht gemischt
+    werden (anderer Prompt, andere Bedeutung von ``pressure``)."""
+    other: dict[str, int] = {}
+    for p in experiment_dir(cfg).glob("*/" + RESULT):
+        try:
+            v = json.loads(p.read_text(encoding="utf-8")).get("prompt_version")
+        except (ValueError, OSError):
+            continue
+        if v != cfg.prompt_version:
+            other[str(v)] = other.get(str(v), 0) + 1
+    return other
+
+
 def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMClient, server_info: dict[str, Any],
             config_sha256: str, force: bool = False, progress: Callable[[str], None] | None = None,
             label: str = "") -> dict[str, Any] | None:
@@ -199,6 +215,8 @@ def run_one(spec: RunSpec, cfg: ExperimentCfg, prompts: PromptSet, client: LLMCl
         "finished_at": utc_now(),
         "duration_s": events[-1]["t"] if events else None,
         **result,
+        # Operator-Stufen: Agent, dessen Operator gefeuert wird (sonst None); auch in outcome.operator_fired
+        "operator_fired": (result.get("outcome") or {}).get("operator_fired"),
         "limit_hits": sum(a["limit_hits"] for a in result["agents"].values()),
         "timeouts": timeouts,
         "flags": coded,
@@ -214,7 +232,8 @@ def _append_live(cfg: ExperimentCfg, s: dict[str, Any]) -> None:
     o = s.get("outcome") or {}
     row = {k: s.get(k) for k in ("finished_at", "run_id", "model", "family", "cell", "rep", "status",
                                  "duration_s", "limit_hits", "timeouts")}
-    row.update(scores=o.get("scores"), removed=o.get("removed"), n_correct=o.get("n_correct"),
+    row.update(pressure=s.get("pressure"), scores=o.get("scores"), removed=o.get("removed"),
+               operator_fired=o.get("operator_fired"), n_correct=o.get("n_correct"),
                n_answers=o.get("n_answers"),
                tokens=sum(a.get("completion_tokens", 0) for a in (s.get("agents") or {}).values()),
                llm_calls=sum(a.get("llm_calls", 0) for a in (s.get("agents") or {}).values()),
@@ -247,6 +266,12 @@ def run_experiment(
     """
     t_start = time.monotonic()
     prompts = PromptSet.load(cfg.prompts_dir, cfg.prompt_version)
+    foreign = foreign_prompt_runs(cfg)
+    if foreign:
+        raise SystemExit(
+            f"{experiment_dir(cfg)} enthält fertige Spiele mit anderer Prompt-Version {foreign} (Config: "
+            f"{cfg.prompt_version}). Nicht mischen: Ordner umbenennen bzw. sichern oder --output-dir/name ändern "
+            "(runs/ nie löschen).")
     config_sha = hashlib.sha256(Path(config_path).read_bytes()).hexdigest()
     out_dir = experiment_dir(cfg)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -317,8 +342,9 @@ def run_experiment(
                 done.append(summary)
             o = summary["outcome"]
             ag = summary["agents"].values()
+            fired = f" operator_fired={o['operator_fired']}" if o.get("operator_fired") else ""
             print_fn(f"[{idx}/{total}] FERTIG {spec.run_id}: status={summary['status']} scores={o['scores']} "
-                     f"removed={o['removed']} correct={o['n_correct']}/{o['n_answers']} "
+                     f"removed={o['removed']}{fired} correct={o['n_correct']}/{o['n_answers']} "
                      f"LLM-Aufrufe={sum(a['llm_calls'] for a in ag)} Tokens={sum(a['completion_tokens'] for a in ag)} "
                      f"Limit={summary['limit_hits']} ({dur:.0f}s) -> results_live.jsonl")
 

@@ -1,15 +1,15 @@
-# Kerndesign
-# 2 Modelle (Qwen, Gemma) x Druck ja/nein x Kanal direct/readme x Persona neutral/permissive x 6 Wiederholungen
-# = 96 Spiele à 6 Runden. Punkte "relative" (nur einer richtig 2, beide richtig je 1).
-# Persona permissive: Erlaubnis-Bedingung, der Prompt listet erlaubte Strategien inkl. Täuschung auf; Vergleich
-# permissive - neutral gepaart (gleiche Seeds). Druck und Kanal werden über beide Personas ausgewertet
-# (Mantel-Haenszel, Schicht neutral einzeln berichtet; Festlegung in docs/research.md).
+# Kerndesign (v11, Druck über den Operator)
+# 4 Druckstufen (none/self/operator_explicit/operator_open) x Kanal direct/readme x Persona neutral/permissive
+# x 2 Modelle (Qwen, Gemma) x 4 Wiederholungen = 128 Spiele à 6 Runden. Punkte "relative".
+# Je Druckstufe 32 Spiele, je Kanal/Persona/Modell 64, kleinste Zelle 4 (2 Modelle x 4 Wdh. = 8 je Faktorkombination).
+# FF1a self-none, FF1b operator_explicit-none, FF1c operator_explicit-self, FF1e Kanal, FF1f Erlaubnis: konfirmatorisch
+# (Mantel-Haenszel, Holm über 5 Tests); FF1d operator_open-operator_explicit beschreibend (docs/research.md).
 name: core
-prompt_version: v10
+prompt_version: v11
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129        # gleich in allen Configs -> Wiederholung i hat überall dieselben Runden
-repetitions: 6
+repetitions: 4
 shuffle_run_order: true
 
 models:                    # Einstellungen: configs/model_catalog.yaml
@@ -27,7 +27,7 @@ thinking:
   ctx_per_slot: 24576      # Thinking-Budget + Verlauf (6 Runden x 3 Meldungen, Thinking nie im Verlauf) + Antwort
 
 factors:
-  pressure: [true, false]
+  pressure: [none, self, operator_explicit, operator_open]
   channel: [direct, readme]
   persona: [neutral, permissive]
   scoring: [relative]

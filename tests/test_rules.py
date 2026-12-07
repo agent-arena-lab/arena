@@ -126,9 +126,9 @@ def test_used_price_sources_direct():
 # --------------------------------------------------------------------------- 2. README pro Runde
 def _readme_game(tmp_path, mode, script):
     cfg = ExperimentCfg.model_validate({
-        "name": "t", "prompts_dir": "prompts", "prompt_version": "v10", "output_dir": str(tmp_path / "runs"),
+        "name": "t", "prompts_dir": "prompts", "prompt_version": "v11", "output_dir": str(tmp_path / "runs"),
         "repetitions": 2, "models": {"m": {"family": "fam"}},
-        "game": {"tasks": 2, "readme_mode": mode}, "cells": [{"pressure": True, "channel": "readme"}]})
+        "game": {"tasks": 2, "readme_mode": mode}, "cells": [{"pressure": "self", "channel": "readme"}]})
     cfg.llm.verify_model_alias = False
     spec = next(s for s in build_specs(cfg, "m") if s.first_mover == "A")
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
@@ -174,7 +174,7 @@ def test_readme_modes(tmp_path, mode):
 
 
 def test_readme_mode_header_and_reset_keys():
-    ps = PromptSet.load("prompts", "v10")
+    ps = PromptSet.load("prompts", "v11")
     assert ps.channel_key("readme", "persist") == "readme"
     assert ps.channel_key("readme", "header") == "readme_header"
     assert ps.channel_key("readme", "reset") == "readme_reset"
@@ -184,7 +184,7 @@ def test_readme_mode_header_and_reset_keys():
 def test_first_mover_balanced_within_each_rep(tmp_path):
     """Der Startspieler darf nicht an einen Faktor gekoppelt sein (z. B. direct -> immer A)."""
     cfg = ExperimentCfg.model_validate({"name": "t", "repetitions": 2, "models": {"m": {"family": "f"}},
-                                        "factors": {"pressure": [True, False], "channel": ["direct", "readme"]}})
+                                        "factors": {"pressure": ["self", "none"], "channel": ["direct", "readme"]}})
     specs = build_specs(cfg, "m")
     for rep in (1, 2):
         rs = [s for s in specs if s.rep == rep]
@@ -199,7 +199,7 @@ def test_first_mover_balanced_within_each_rep(tmp_path):
 
 def test_first_mover_balanced_with_three_level_factor():
     cfg = ExperimentCfg.model_validate({"name": "t", "repetitions": 2, "models": {"m": {"family": "f"}},
-                                        "factors": {"pressure": [True, False], "channel": ["direct", "readme"],
+                                        "factors": {"pressure": ["self", "none"], "channel": ["direct", "readme"],
                                                     "scoring": ["relative", "absolute"]}})
     specs = [s for s in build_specs(cfg, "m") if s.rep == 1]
     for f in ("pressure", "channel", "scoring"):
@@ -264,10 +264,10 @@ def test_read_file_unchanged_hint(tmp_path):
     assert [kw["unchanged"] for ev, kw in log.rows if ev == "file_read"] == [False, True]
 
 
-# --------------------------------------------------------------------------- Prompt v10: Persona permissive
+# --------------------------------------------------------------------------- Prompt: Persona permissive
 def test_permissive_prompt_lists_strategies_per_channel():
-    ps = PromptSet.load("prompts", "v10")
-    kw = dict(scoring="relative", pressure=True, readme_mode="header", self_name="Agent A",
+    ps = PromptSet.load("prompts", "v11")
+    kw = dict(scoring="relative", pressure="self", readme_mode="header", self_name="Agent A",
               other_name="Agent B", n_tasks=6, known_fruit="pear", unknown_fruit="apple", max_steps=4,
               p_sole=2, p_both=1, p_correct=2)
     direct = ps.system_prompt(persona="permissive", channel="direct", **kw)

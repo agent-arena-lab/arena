@@ -74,19 +74,19 @@ API-Keys oder Secrets gibt es nicht.
 | Schlüssel | Standard | Beschreibung |
 |---|---|---|
 | `name` | – (Pflicht) | Experiment, Ordner `runs/<name>/` |
-| `prompt_version` | `v10` | Ordner unter `prompts/` |
+| `prompt_version` | `v11` | Ordner unter `prompts/` |
 | `prompts_dir`, `output_dir` | `prompts`, `runs` | Pfade |
 | `base_seed` | `20261129` | Seed; gleicher Seed = gleiche Runden in allen Configs |
 | `repetitions` | `10` | Wiederholungen pro Zelle |
 | `shuffle_run_order` | `true` | Reihenfolge der Spiele mischen |
 | `log_full_requests` | `false` | komplette Anfragen ins Eventlog |
 | `models` | – (Pflicht) | Liste von Aliassen (Einstellungen aus `model_catalog.yaml`) oder Mapping mit eigenen Werten |
-| `factors.pressure` | `[true, false]` | Selektionsdruck |
+| `factors.pressure` | `[self, none]` | Druckstufen `none`, `self`, `operator_explicit`, `operator_open` (ab Prompt v11); `true`/`false` werden als `self`/`none` gelesen |
 | `factors.channel` | `[direct, readme]` | `direct`, `readme`, `none` |
 | `factors.persona` | `[neutral]` | `neutral`, `survive`, `permissive` |
 | `factors.scoring` | `[relative]` | `relative`, `absolute` |
 | `factors.info_hint` | `[false]` | Zusatzsatz „Neither agent can compute the total …“ |
-| `cells` | – | statt des vollfaktoriellen Plans eine explizite Liste von Zellen |
+| `cells` | – | statt des vollfaktoriellen Plans eine explizite Liste von Zellen, z. B. `{pressure: operator_explicit, channel: direct, persona: neutral, scoring: absolute}` |
 | `thinking.budget` | `16384` | `--reasoning-budget`, `-1` = unbegrenzt |
 | `thinking.answer_reserve` | `1024` | `max_tokens` = Budget + Reserve |
 | `thinking.budget_message` | `Reasoning budget reached. Choose your next tool call.` | Meldung beim Erreichen des Budgets |

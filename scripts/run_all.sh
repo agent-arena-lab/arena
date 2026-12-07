@@ -5,10 +5,11 @@
 #
 #   scripts/run_all.sh [config] [model ...]
 #   scripts/run_all.sh configs/podtest.yaml               Testversion (8 kurze Spiele, 4 Runden)
-#   scripts/run_all.sh configs/pilot.yaml                 Pilot ohne Thinking-Limit, Persona neutral/permissive (16)
-#   scripts/run_all.sh configs/core.yaml                  Kerndesign, 48 Spiele
-#   scripts/run_all.sh configs/extra.yaml                 Zusatzläufe Punkteregel + Persona, 32 Spiele
+#   scripts/run_all.sh configs/core.yaml                  Kerndesign v11 (4 Druckstufen), 128 Spiele
+#   scripts/run_all.sh configs/extra.yaml                 Zusatzläufe (a) absolute/operator, (b) survive/self, 32
 #   scripts/run_all.sh configs/control.yaml               Kontrolle ohne Kanal, 4 Spiele
+#   scripts/run_all.sh configs/liar.yaml                  Kontroll-Agent (lügendes Skript), 40 Spiele
+#   scripts/run_all.sh configs/pilot.yaml                 Pilot aus dem v10-Design (16), kein Teil des v11-Plans
 #   ARENA_LIMIT=3 scripts/run_all.sh configs/core.yaml    nur 3 Spiele pro Gruppe (Laufzeit messen)
 #   ARENA_GAMES_PER_SERVER=6 ...                          mehr Spiele gleichzeitig (Pilot: Speicher beobachten)
 #   ARENA_GROUP_MINUTES=20 ...                            Zeitdeckel pro Gruppe: danach keine neuen Spiele,
@@ -23,6 +24,9 @@ models=("$@")
 if [[ ${#models[@]} -eq 0 ]]; then while IFS= read -r m; do models+=("$m"); done < <(config_models "$ROOT_DIR/$CONFIG"); fi
 [[ ${#models[@]} -gt 0 ]] || die "keine Modelle in $CONFIG"
 EXP_NAME="$(cfg_info "$ROOT_DIR/$CONFIG" name)"
+# Keine Prompt-Versionen mischen (z. B. alte v10-Spiele in runs/core): vor dem Server-Start prüfen
+"$ROOT_DIR/.venv/bin/arena" check-runs --config "$CONFIG" \
+  || die "runs/$EXP_NAME enthält Spiele einer anderen Prompt-Version – Ordner umbenennen (nicht löschen)"
 SYS_DIR="$RUNS_DIR/$EXP_NAME/_system"
 mkdir -p "$SYS_DIR"
 

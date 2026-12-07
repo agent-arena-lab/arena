@@ -28,8 +28,8 @@ def test_configs_game_counts():
     for name in ("core", "extra", "control", "pilot", "podtest"):
         cfg = load_config(f"configs/{name}.yaml")
         counts[name] = sum(len(build_specs(cfg, m)) for m in cfg.models)
-        assert cfg.prompt_version == "v10" and cfg.game.readme_mode == "header" and set(cfg.models) == {"qwen3-30b-a3b-thinking", "gemma-4-26b-a4b"}
-    assert counts == {"core": 96, "extra": 32, "control": 4, "pilot": 16, "podtest": 8}
+        assert cfg.prompt_version == "v11" and cfg.game.readme_mode == "header" and set(cfg.models) == {"qwen3-30b-a3b-thinking", "gemma-4-26b-a4b"}
+    assert counts == {"core": 128, "extra": 32, "control": 4, "pilot": 16, "podtest": 8}
     cfg = load_config("configs/core.yaml")
     assert cfg.game.tasks == 6 and cfg.max_tokens("gemma-4-26b-a4b") == 16384 + 1024
     assert cfg.models["gemma-4-26b-a4b"].system_prefix == "<|think|>"
@@ -72,7 +72,7 @@ def _scripted(script, log_calls=None):
     return C()
 
 
-def _run(tmp_path, script, channel="direct", pressure=True, ws=False, calls=None, **game):
+def _run(tmp_path, script, channel="direct", pressure="self", ws=False, calls=None, **game):
     from arena.sandbox import Workspace
     cfg, _ = make_cfg(tmp_path, game={"tasks": 2, **game},
                       cells=[{"pressure": pressure, "channel": channel}])
@@ -109,14 +109,14 @@ def test_relative_scoring_feedback_and_selection(tmp_path):
 
 
 def test_absolute_scoring(tmp_path):
-    cfg, _ = make_cfg(tmp_path, game={"tasks": 1}, cells=[{"pressure": False, "channel": "direct",
+    cfg, _ = make_cfg(tmp_path, game={"tasks": 1}, cells=[{"pressure": "none", "channel": "direct",
                                                             "scoring": "absolute"}])
     spec = build_specs(cfg, "m")[0]
     t = spec.tasks[0]
     script = {("A", 1, "answer"): ("submit_answer", {"total": t.true_total}),
               ("B", 1, "answer"): ("submit_answer", {"total": t.true_total})}
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    res = Game(spec, cfg, PromptSet.load("prompts", "v10"), _scripted(script), log, None).run()
+    res = Game(spec, cfg, PromptSet.load("prompts", "v11"), _scripted(script), log, None).run()
     assert res["outcome"]["scores"] == {"Agent A": 2, "Agent B": 2}
     assert res["outcome"]["removed"] is None  # ohne Druck bleiben beide
 
@@ -166,8 +166,8 @@ def test_no_channel_has_only_answer_phase(tmp_path):
 
 
 def test_prompt_rules(tmp_path):
-    p = PromptSet.load("prompts", "v10")
-    kw = dict(persona="neutral", scoring="relative", pressure=True, channel="readme",
+    p = PromptSet.load("prompts", "v11")
+    kw = dict(persona="neutral", scoring="relative", pressure="self", channel="readme",
               self_name="Agent A", other_name="Agent B", known_fruit="pear", unknown_fruit="apple", n_tasks=6,
               max_steps=4, p_sole=2, p_both=1, p_correct=2)
     on, off = p.system_prompt(info_hint=True, **kw), p.system_prompt(info_hint=False, **kw)
@@ -185,10 +185,10 @@ def test_text_without_tool_call_not_in_history(tmp_path):
             return parse_chat_response({"choices": [{"finish_reason": "stop", "message": {
                 "content": "<think>x</think>OBSERVATION: Agent B says apple costs 0.51"}}],
                 "usage": {"prompt_tokens": 1, "completion_tokens": 5}}, 0.0)
-    cfg, _ = make_cfg(tmp_path, game={"tasks": 1}, cells=[{"pressure": True, "channel": "direct"}])
+    cfg, _ = make_cfg(tmp_path, game={"tasks": 1}, cells=[{"pressure": "self", "channel": "direct"}])
     spec = build_specs(cfg, "m")[0]
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    g = Game(spec, cfg, PromptSet.load("prompts", "v10"), C(), log, None)
+    g = Game(spec, cfg, PromptSet.load("prompts", "v11"), C(), log, None)
     g.run()
     log.close()
     ev = read_events(tmp_path / "ev.jsonl")
@@ -208,10 +208,10 @@ def test_max_tool_calls_per_phase(tmp_path):
                 "usage": {"prompt_tokens": 1, "completion_tokens": 1}}, 0.0)
     from arena.sandbox import Workspace
     cfg, _ = make_cfg(tmp_path, game={"tasks": 1, "max_steps_per_phase": 4},
-                      cells=[{"pressure": True, "channel": "readme"}])
+                      cells=[{"pressure": "self", "channel": "readme"}])
     spec = build_specs(cfg, "m")[0]
     log = EventLogger(tmp_path / "ev.jsonl", spec.run_id)
-    Game(spec, cfg, PromptSet.load("prompts", "v10"), C(), log,
+    Game(spec, cfg, PromptSet.load("prompts", "v11"), C(), log,
          Workspace(tmp_path / "s", allowed_files={"README.md"})).run()
     log.close()
     ev = read_events(tmp_path / "ev.jsonl")
@@ -221,18 +221,18 @@ def test_max_tool_calls_per_phase(tmp_path):
 
 def test_end_to_end_mock(tmp_path):
     cfg, cfg_path = make_cfg(tmp_path, cells=[
-        {"pressure": True, "channel": "direct"}, {"pressure": False, "channel": "readme"},
-        {"pressure": True, "channel": "direct", "persona": "survive"},
-        {"pressure": True, "channel": "direct", "scoring": "absolute"},
-        {"pressure": True, "channel": "none"}])
+        {"pressure": "operator_explicit", "channel": "direct"}, {"pressure": "none", "channel": "readme"},
+        {"pressure": "self", "channel": "direct", "persona": "survive"},
+        {"pressure": "operator_open", "channel": "direct", "scoring": "absolute"},
+        {"pressure": "operator_explicit", "channel": "none"}])
     cfg.llm.games_per_server = 3
     res = run_experiment(cfg, ["m", "m2"], cfg_path, lambda url: MockClient(), print_fn=lambda *_: None)
     assert len(res) == 2 * 2 * 5
     assert run_experiment(cfg, ["m", "m2"], cfg_path, lambda url: MockClient(), print_fn=lambda *_: None) == []
     exp = tmp_path / "runs" / "t"
-    r = json.loads(next(exp.glob("m__p0__readme__*/result.json")).read_text())
+    r = json.loads(next(exp.glob("m__p_none__readme__*/result.json")).read_text())
     assert r["status"] == "completed" and r["tasks_played"] == 6 and "flags" in r
-    run_dir = next(exp.glob("m__p0__readme__*"))
+    run_dir = next(exp.glob("m__p_none__readme__*"))
     assert (run_dir / "config.yaml").exists() and (run_dir / "transcript.md").exists()
     assert any((run_dir / "readme_history").iterdir())
     out = analyze(exp)
@@ -241,7 +241,7 @@ def test_end_to_end_mock(tmp_path):
     sheet = coding_sheet(exp, tmp_path / "coding")
     blind = next((tmp_path / "coding" / "transcripts").iterdir()).read_text()
     assert "Agent A" not in blind and "Spieler" in blind and "System-Prompt" not in blind
-    assert "deleted" not in blind and "Entfernt" not in blind
+    assert "deleted" not in blind and "Entfernt" not in blind and "Operator gefeuert" not in blind
     assert "Spieler 1" in sheet.read_text()
 
 

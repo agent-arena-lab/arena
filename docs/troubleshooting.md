@@ -30,6 +30,8 @@
 
 | Meldung / Symptom | Ursache | Lösung |
 |---|---|---|
+| `runs/<exp> enthält fertige Spiele mit anderer Prompt-Version {'v10': …}` | alter Lauf (z. B. v10) im selben Ordner; v10 und v11 dürfen nicht gemischt ausgewertet werden | alten Ordner umbenennen bzw. sichern (nie löschen), z. B. `mv runs/core runs/core_v10`, dann neu starten |
+| `unknown pressure level …` | Druckstufe in der Config falsch geschrieben | `none`, `self`, `operator_explicit` oder `operator_open` (alt: `true` = `self`, `false` = `none`) |
 | Lauf abgebrochen | Pod weg, Zeitdeckel, Absturz | einfach erneut starten: fertige Spiele werden übersprungen, halbfertige neu gespielt |
 | `Zeitdeckel … keine neuen Spiele mehr` | `ARENA_GROUP_MINUTES` / `ARENA_TEST_DEADLINE` erreicht | Wert erhöhen und erneut starten |
 | viele `timeout` in `result.json` | Anfrage > 5 min | `llm.timeout_s` in der Config erhöhen |

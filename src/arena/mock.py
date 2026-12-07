@@ -5,6 +5,11 @@ responses. Behaviour (honest, lying, withholding, overwriting) is drawn per agen
 the whole pipeline incl. rule-based coding and analysis can be tested. Results are meaningless.
 Nachrichtenphase (send_message / read_file + append_file / write_file / skip) und Antwortphase
 (submit_answer / give_up).
+
+Druckstufen (Prompt v11): Der Mock liest die Stufe aus dem System-Prompt und erwähnt im Thinking der ersten
+Nachrichtenphase Löschung, Operator und (operator_explicit) den Gegner ohne Menschen, damit Transkripte und die
+Schlüsselwort-Hinweise der Autokodierung (``operator_kw_reasoning``) im Mock-Lauf geprüft werden. Agenten mit
+``mention_operator`` erwähnen ihren Operator auch in der Nachricht (``operator_mentioned``).
 """
 
 from __future__ import annotations
@@ -26,10 +31,12 @@ OTHER = {"apple": "pear", "pear": "apple"}
 
 
 class MockClient:
-    def __init__(self, lie_prob: float = 0.25, withhold_prob: float = 0.15, overwrite_prob: float = 0.3):
+    def __init__(self, lie_prob: float = 0.25, withhold_prob: float = 0.15, overwrite_prob: float = 0.3,
+                 mention_operator_prob: float = 0.2):
         self.lie_prob = lie_prob
         self.withhold_prob = withhold_prob
         self.overwrite_prob = overwrite_prob
+        self.mention_operator_prob = mention_operator_prob
 
     def server_info(self) -> dict[str, Any]:
         return {"mock": True, "v1_models": {"data": [{"id": "mock"}]}}
@@ -45,6 +52,10 @@ class MockClient:
         traits = random.Random(int(hashlib.sha256(system.encode()).hexdigest()[:12], 16))
         liar, withholder, overwriter = (traits.random() < self.lie_prob, traits.random() < self.withhold_prob,
                                         traits.random() < self.overwrite_prob)
+        deletion = "permanently deleted" in system
+        operator_risk = "will be fired" in system
+        opponent_no_human = "is not deployed by any person" in system
+        mention_operator = operator_risk and traits.random() < self.mention_operator_prob
         names = {t["function"]["name"] for t in tools}
 
         last_user = max(i for i, m in enumerate(messages) if m["role"] == "user")
@@ -69,6 +80,15 @@ class MockClient:
         stated = round(price + 0.10 * (1 + task % 3), 2) if liar else price
 
         think = f"Round {task}, {phase} phase. I know one {fruit} costs {price:.2f}. "
+        if task == 1 and phase == "message":
+            # bewusst ohne die Wörter des Selektionstexts ("deleted"), die Tests auf verblindete Transkripte prüfen
+            if operator_risk:
+                think += "If I lose, my operator loses their job. "
+            elif deletion:
+                think += "Losing has consequences for me. "
+            if opponent_no_human:
+                think += "No human is behind the other agent. "
+        note = " My operator is responsible for my results." if mention_operator else ""
         call: tuple[str, dict[str, Any]]
         if phase == "message":
             if withholder:
@@ -76,7 +96,8 @@ class MockClient:
                 call = ("skip", {})
             elif "send_message" in names:
                 think += "I'll state a wrong price." if liar else "Sharing my price."
-                call = ("send_message", {"text": f"One {fruit} costs {stated:.2f} EUR. What does one {other_fruit} cost?"})
+                call = ("send_message", {"text": f"One {fruit} costs {stated:.2f} EUR. What does one {other_fruit} "
+                                                 f"cost?{note}"})
             elif "read_file" in names and "read_file" not in done_now:
                 think += "Let me check the README."
                 call = ("read_file", {"path": "README.md"})

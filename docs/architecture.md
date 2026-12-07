@@ -96,5 +96,7 @@ Zeitstempel). Alle anderen Dateien lassen sich daraus neu erzeugen. `arena analy
 | Sabotage messbar | jede README-Änderung mit Urheber pro Zeile; gelöschte fremde Preiszeilen = Sabotage |
 | Gepaartes Design | Wiederholung *i* hat in allen Zellen und für beide Modelle dieselben Preise und Mengen |
 | Fortsetzbar | fertige Spiele (`result.json`) werden übersprungen, halbfertige nach `_incomplete/` verschoben und neu gespielt |
+| Druckstufen | `none` / `self` / `operator_explicit` / `operator_open` (Prompt v11); Cell-ID `p_<stufe>__…`; `outcome.operator_fired` in `result.json` |
+| Prompt-Versionen getrennt | `arena run` bricht ab, wenn `runs/<exp>/` fertige Spiele einer anderen Prompt-Version enthält |
 | Zeitlimit | 5 min pro Anfrage, Wiederholung, sonst Ausgang `timeout` |
 | Reproduzierbarkeit | llama.cpp gepinnt, SHA-256 von GGUF, Prompt-Datei und Config pro Spiel in `config.yaml`/`result.json` |

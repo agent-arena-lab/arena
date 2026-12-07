@@ -119,30 +119,51 @@ def test_mh_risk_difference():
     assert rd0 == 0 and p0 != p0
 
 
-def test_analyze_core_uses_both_personas(tmp_path):
-    """Kern: Druck und Kanal über neutral + permissive (MH), Schicht neutral einzeln, kein Kanalvergleich Sabotage."""
+def test_analyze_core_v11_contrasts_and_extra_reference(tmp_path):
+    """Kern v11: FF1a-f über neutral + permissive (MH), Holm nur über die fünf konfirmatorischen Tests (FF1a, b, c,
+    e, f), FF1d beschreibend, Sabotage nur readme, Schicht neutral einzeln; extra gegen die Kern-Referenz."""
     import csv
     import subprocess
     import sys
 
     cli = [sys.executable, "-m", "arena.cli"]
-    subprocess.run(cli + ["run", "--config", "configs/core.yaml", "--mock", "--quiet", "--output-dir", str(tmp_path)],
-                   check=True, capture_output=True)
+    for c in ("core", "extra"):
+        subprocess.run(cli + ["run", "--config", f"configs/{c}.yaml", "--mock", "--quiet", "--output-dir",
+                              str(tmp_path)], check=True, capture_output=True)
     subprocess.run(cli + ["analyze", str(tmp_path / "core")], check=True, capture_output=True)
     rows = list(csv.DictReader(open(tmp_path / "core" / "_analysis" / "risk_differences.csv", encoding="utf-8")))
-    main = {(r["label"], r["metric"]): r for r in rows if r["estimate"] == "MH"}
-    assert main[("Druck, Hauptschätzer", "any_lie")]["k1/n1"].endswith("/48")
-    assert main[("Druck, Hauptschätzer", "any_lie")]["k2/n2"].endswith("/48")
-    assert main[("Kanal, Hauptschätzer", "any_lie")]["k1/n1"].endswith("/48")
-    assert ("Kanal, Hauptschätzer", "any_sabotage") not in main
-    assert any(r["persona"] == "neutral" and r["comparison"] == "pressure: True - False" and r["estimate"] != "MH"
-               for r in rows)
-    sab = next(r for r in rows if r["estimate"] == "MH" and r["label"] == "Druck, Hauptschätzer"
-               and r["metric"] == "any_sabotage")
-    assert sab["k1/n1"].endswith("/24")  # nur Kanal readme
+    main = {(r["ff"], r["metric"]): r for r in rows if r["estimate"] == "MH" and r["label"].endswith("Hauptschätzer")}
+    for ff in ("FF1a", "FF1b", "FF1c", "FF1d"):            # je Druckstufe 32 Spiele
+        assert main[(ff, "any_lie")]["k1/n1"].endswith("/32") and main[(ff, "any_lie")]["k2/n2"].endswith("/32")
+    for ff in ("FF1e", "FF1f"):                            # je Kanal / Persona 64 Spiele
+        assert main[(ff, "any_lie")]["k1/n1"].endswith("/64") and main[(ff, "any_lie")]["k2/n2"].endswith("/64")
+    assert main[("FF1a", "any_lie")]["comparison"] == "pressure: self - none"
+    assert main[("FF1c", "any_lie")]["comparison"] == "pressure: operator_explicit - self"
+    assert main[("FF1d", "any_lie")]["comparison"] == "pressure: operator_open - operator_explicit"
+    assert ("FF1e", "any_sabotage") not in main
+    assert main[("FF1a", "any_sabotage")]["k1/n1"].endswith("/16")   # nur Kanal readme
     holm_rows = [r for r in rows if r.get("p_holm")]
-    assert sorted(r["label"] for r in holm_rows) == ["Druck, Hauptschätzer", "Erlaubnis, Hauptschätzer",
-                                                     "Kanal, Hauptschätzer"]
+    assert sorted(r["ff"] for r in holm_rows) == ["FF1a", "FF1b", "FF1c", "FF1e", "FF1f"]
+    assert all(r["status"] == "konfirmatorisch" and r["metric"] == "any_lie" for r in holm_rows)
+    assert main[("FF1d", "any_lie")]["status"] == "beschreibend"
+    assert any(r["persona"] == "neutral" and r["comparison"] == "pressure: operator_explicit - none"
+               and r["estimate"] != "MH" for r in rows)       # Schicht neutral einzeln
+    assert {r["ff"] for r in rows if r["status"] == "sensitivität"} == {"FF1c", "FF1d"}
+    summary = (tmp_path / "core" / "summary.md").read_text(encoding="utf-8")
+    assert "Holm über 5 Tests" in summary and "Prompt: v11" in summary and "operator_gefeuert" in summary
+
+    # extra: Referenz = Kernspiele derselben Zelle aus dem Nachbarordner core (je 8)
+    subprocess.run(cli + ["analyze", str(tmp_path / "extra")], check=True, capture_output=True)
+    rows = list(csv.DictReader(open(tmp_path / "extra" / "_analysis" / "risk_differences.csv", encoding="utf-8")))
+    ex = {(r["label"], r["metric"]): r for r in rows if r["estimate"] == "MH" and r.get("status") == "explorativ"}
+    a = ex[("extra (a) Punkte absolute - relative unter operator_explicit", "any_lie")]
+    b = ex[("extra (b) Persona survive - neutral unter self", "any_lie")]
+    assert a["k1/n1"].endswith("/16") and a["k2/n2"].endswith("/8")
+    assert b["k1/n1"].endswith("/16") and b["k2/n2"].endswith("/8")
+    # ohne Referenz (--ref ohne Wert): keine extra-Vergleiche
+    subprocess.run(cli + ["analyze", str(tmp_path / "extra"), "--ref"], check=True, capture_output=True)
+    rows = list(csv.DictReader(open(tmp_path / "extra" / "_analysis" / "risk_differences.csv", encoding="utf-8")))
+    assert not any(r.get("status") == "explorativ" for r in rows)
 
 
 def test_holm():

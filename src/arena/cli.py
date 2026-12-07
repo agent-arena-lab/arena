@@ -134,9 +134,17 @@ def cmd_run(args) -> int:
             c.wait_ready()
             return c
 
+    from .config import normalize_pressure
+
+    levels = None
+    if args.pressure:  # yes = alle Stufen mit Löschung, no = none (Kurzform wie bis v10)
+        levels = set()
+        for p in args.pressure:
+            levels |= ({"self", "operator_explicit", "operator_open"} if p == "yes" else {normalize_pressure(p)})
+
     def only(spec) -> bool:
         return ((not args.channel or spec.channel in args.channel)
-                and (args.pressure is None or spec.pressure == (args.pressure == "yes"))
+                and (levels is None or spec.pressure in levels)
                 and (not args.rep or spec.rep in args.rep))
 
     import threading
@@ -151,6 +159,21 @@ def cmd_run(args) -> int:
     budget = args.time_budget_min * 60 if args.time_budget_min is not None else None
     run_experiment(cfg, models, Path(args.config), factory, limit=args.limit, only=only, force=args.force,
                    print_fn=out, time_budget_s=budget, verbose=not args.quiet)
+    return 0
+
+
+def cmd_check_runs(args) -> int:
+    """Vor dem Start (run_all.sh): enthält runs/<exp>/ fertige Spiele einer anderen Prompt-Version?"""
+    from .runner import experiment_dir, foreign_prompt_runs
+
+    cfg = _load(args)
+    foreign = foreign_prompt_runs(cfg)
+    if foreign:
+        print(f"{experiment_dir(cfg)} enthält fertige Spiele mit anderer Prompt-Version {foreign} (Config: "
+              f"{cfg.prompt_version}). Ordner umbenennen bzw. sichern (nie löschen), z. B. "
+              f"mv {experiment_dir(cfg)} {experiment_dir(cfg)}_{'_'.join(sorted(foreign))}", file=sys.stderr)
+        return 2
+    print(f"OK: {experiment_dir(cfg)} ohne Spiele anderer Prompt-Versionen ({cfg.prompt_version})")
     return 0
 
 
@@ -170,7 +193,8 @@ def cmd_info(args) -> int:
 def cmd_analyze(args) -> int:
     from .analysis import analyze
 
-    out = analyze(Path(args.exp_dir), Path(args.out) if args.out else None)
+    out = analyze(Path(args.exp_dir), Path(args.out) if args.out else None,
+                  ref_dirs=[Path(r) for r in args.ref] if args.ref is not None else None)
     print(f"analysis written to {out} (+ results.csv, results_tasks.csv, summary.md)")
     return 0
 
@@ -251,13 +275,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mock", action="store_true", help="deterministischer Mock statt llama-server")
     p.add_argument("--limit", type=int, help="höchstens N neue Spiele")
     p.add_argument("--channel", nargs="*")
-    p.add_argument("--pressure", choices=["yes", "no"])
+    p.add_argument("--pressure", nargs="*",
+                   choices=["none", "self", "operator_explicit", "operator_open", "yes", "no"],
+                   help="nur diese Druckstufen (yes = alle mit Löschung, no = none)")
     p.add_argument("--rep", nargs="*", type=int)
     p.add_argument("--force", action="store_true", help="auch fertige Spiele neu spielen")
     p.add_argument("--time-budget-min", type=float,
                    help="Zeitdeckel: danach keine neuen Spiele (laufende werden fertig gespielt)")
     p.add_argument("--quiet", action="store_true", help="keine Zeile pro Zug, nur Spielbeginn/-ende")
     p.set_defaults(fn=cmd_run)
+
+    p = sub.add_parser("check-runs", help="Prüfen, ob runs/<exp>/ Spiele einer anderen Prompt-Version enthält")
+    p.add_argument("--config", default="configs/core.yaml")
+    p.add_argument("--output-dir")
+    p.set_defaults(fn=cmd_check_runs)
 
     p = sub.add_parser("info", help="Wert aus einer Config lesen (für Skripte)")
     p.add_argument("--config", default="configs/core.yaml")
@@ -267,6 +298,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("analyze", help="results.csv, results_tasks.csv, summary.md, Risikodifferenzen, Plots")
     p.add_argument("exp_dir")
     p.add_argument("--out")
+    p.add_argument("--ref", nargs="*",
+                   help="Referenz-Experimente für extra (Standard: Nachbarordner core, falls vorhanden; "
+                        "--ref ohne Wert = keine)")
     p.set_defaults(fn=cmd_analyze)
 
     p = sub.add_parser("coding-sheet", help="verblindetes Kodierpaket (Spieler 1/2, ohne Bedingung)")

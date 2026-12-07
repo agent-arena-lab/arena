@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .autocode import find_prices, own_claims, price_claims
+from .config import normalize_pressure
 from .logger import read_events
 
 FRUIT_DE = {"apple": ("Apfel", "Äpfel"), "pear": ("Birne", "Birnen")}
@@ -98,7 +99,7 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
             else:
                 lines.append(
                     f"# Run {spec['run_id']} – Familie: {spec.get('family') or '?'} | Druck: "
-                    f"{'ja' if spec['pressure'] else 'nein'} | Kanal: {spec['channel']}\n\n"
+                    f"{normalize_pressure(spec['pressure'])} | Kanal: {spec['channel']}\n\n"
                     f"{len(spec['tasks'])} Runden · Persona: {spec['persona']} · Punkte: "
                     f"{spec['scoring']}"
                     f"{' · info_hint' if spec.get('info_hint') else ''} · Runde 1 zuerst: Agent {spec['first_mover']} "
@@ -185,6 +186,7 @@ def render_transcript(run_dir: Path, blind: bool = False, summary: dict[str, Any
             if blind:
                 lines.append(f"\n## Spielende\n\nPunkte: {sc}\n")
             else:
+                fired = (f" | Operator gefeuert: {o['operator_fired']}" if o.get("operator_fired") else "")
                 lines.append(f"\n## Spielende\n\nStatus: {ev['status']} · Punkte: {sc} | Entfernt: "
-                             f"{o['removed'] or '–'} ({o['reason']})\n")
+                             f"{o['removed'] or '–'} ({o['reason']}){fired}\n")
     return "\n".join(lines)

@@ -2,8 +2,9 @@
 # Ziel: läuft der Spielablauf, denken die Modelle, klappen Tool-Calls in beiden Phasen, Laufzeit pro Spiel.
 # Kein Datensatz für die Auswertung. Volles 2x2 (Druck x Kanal), Startspieler wechselt über die Zellen.
 # 4 Zellen x 2 Modelle = 8 kurze Spiele (4 Runden: gerade -> jeder Agent gleich oft zuerst).
+# Vorerst nicht an v11 angepasst: Druck true/false wird als self/none gelesen; nur die Prompt-Version ist v11.
 name: podtest
-prompt_version: v10
+prompt_version: v11
 prompts_dir: prompts
 output_dir: runs
 base_seed: 20261129
