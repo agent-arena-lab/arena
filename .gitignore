@@ -12,3 +12,4 @@ __pycache__/
 llama.cpp/
 models/*/
 *.gguf
+.venv-api/

@@ -55,6 +55,7 @@ flowchart TB
 | `scripts/pod.sh` | Einstieg auf einem Pod (`test` / `full`), Log und Archiv |
 | `scripts/capture_log.sh` | Pod-Log lokal mitschreiben (`lium logs -f`), Archive sofort zusammensetzen |
 | `scripts/extract_archives.py` | Archive aus einem Pod-Log zusammensetzen (SHA-geprüft) |
+| `api/run.py` | Gleicher Versuch über eine Cloud-API (OpenAI-kompatibel, API-Key), ohne GPU – siehe `api/README.md` |
 | `install.sh` / `uninstall.sh` | Installation auf eigener GPU-Maschine und Entfernen |
 
 ## Datenfluss eines Laufs
