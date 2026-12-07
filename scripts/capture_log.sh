@@ -34,7 +34,13 @@ while true; do
     esac
   done
   grep -q "===== ARENA FERTIG" "$LOG" && { extract; echo "[capture] fertig: $DEST"; exit 0; }
-  if ! "$LIUM" ps 2>/dev/null | grep -q "$POD"; then
+  # Pod noch aktiv? Erst nach 3 Fehlversuchen aufgeben (lium ps kann kurz ausfallen)
+  alive=0
+  for _ in 1 2 3; do
+    if "$LIUM" ps --format json 2>>"$DEST/capture.err" | grep -q "\"$POD\""; then alive=1; break; fi
+    sleep 20
+  done
+  if (( ! alive )); then
     extract; echo "[capture] Pod $POD nicht mehr aktiv – Ende"; exit 1
   fi
   tail_n="$OVERLAP"
