@@ -53,6 +53,8 @@ flowchart TB
 | `scripts/serve.sh` | `llama-server` starten/stoppen, `runs/_system/servers.json` schreiben |
 | `scripts/run_all.sh` | Pipeline pro Config: Server, Start-Check, Spiele, Auswertung, Export |
 | `scripts/pod.sh` | Einstieg auf einem Pod (`test` / `full`), Log und Archiv |
+| `scripts/capture_log.sh` | Pod-Log lokal mitschreiben (`lium logs -f`), Archive sofort zusammensetzen |
+| `scripts/extract_archives.py` | Archive aus einem Pod-Log zusammensetzen (SHA-geprüft) |
 | `install.sh` / `uninstall.sh` | Installation auf eigener GPU-Maschine und Entfernen |
 
 ## Datenfluss eines Laufs

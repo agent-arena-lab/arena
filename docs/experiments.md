@@ -51,7 +51,7 @@ lium up --gpu RTXPRO6000 --name arena-test --ttl 1h --budget 5 -y --no-ssh \
 Vortest vor dem Hauptlauf (18 Spiele, Pod gesamt unter 70 min): in `--cmd` vor `bash /arena/scripts/pod.sh test`
 `ARENA_TEST_CONFIG='configs/pretest.yaml configs/pretest_liar.yaml' ARENA_TEST_DEADLINE=65` setzen, `--ttl 2h` (Pod nach dem Archiv im Log sofort löschen).
 
-Hauptlauf: `pod.sh full` statt `test`, ohne `--ttl 1h` und mit ausreichendem `--budget`. Mit einem Lium-Volume
+Hauptlauf: `pod.sh full` statt `test`, ohne `--ttl 1h`, mit ausreichendem `--budget` und Volume, Log mitschreiben (siehe Daten sichern). Mit einem Lium-Volume
 bleiben llama.cpp-Build, Modelle und `runs/` erhalten und der nächste Pod spart Build und Download. `pod.sh` nimmt
 `/workspace`, wenn es ein Mountpoint ist, sonst den Pfad aus `ARENA_VOLUME`.
 
@@ -74,38 +74,24 @@ dazu `START`/`FERTIG` pro Spiel und die Dauer jeder Phase (`===== ARENA … ====
 `FERTIG`-Zeile zusätzlich `operator_fired=<Agent>`; `results_live.jsonl` enthält je Spiel `pressure`, `removed` und
 `operator_fired`.
 
-### Daten aus dem Log holen
+### Daten sichern
 
-Ohne SSH und Volume ist das Log der Weg an die Daten. `pod.sh` schreibt jedes Archiv als Kopfzeile plus base64-Stücke:
+> [!IMPORTANT]
+> `lium logs` liefert nur die letzten ca. 500 KB des Logs. Ein Archiv, das weiter oben steht (z. B. `core`), ist
+> damit später nicht mehr erreichbar. Deshalb zwei Wege gleichzeitig:
 
-```text
-ARENA-ARCHIVE core_20261130-151200Z.tar.gz <sha256> <bytes> <n>
-ARENA-CHUNK core_20261130-151200Z.tar.gz 1/<n> <base64>
-…
-ARENA-ARCHIVE-END core_20261130-151200Z.tar.gz
-```
+1. **Log live mitschreiben** (auf dem eigenen Rechner, direkt nach `lium up`): `scripts/capture_log.sh <pod-huid>`.
+   Streamt das Log (`lium logs -f`, nichts geht verloren) nach `runs/_pod_logs/<pod>/pod.log`, verbindet bei Abbruch
+   mit Überlappung neu und setzt jedes Archiv sofort zusammen (`archives/`, SHA-geprüft). Endet bei `ARENA FERTIG`.
+2. **Lium-Volume** (`--volume new:name=arena`, beim nächsten Pod `--volume id:<HUID>`): `/workspace/arena.log`,
+   `runs/`, llama.cpp-Build und Modelle bleiben nach dem Löschen des Pods erhalten. Lesbar nur mit eingebundenem
+   Pod; Backup, falls das Mitschreiben abreißt, und Voraussetzung zum Fortsetzen eines abgebrochenen Laufs.
 
-Zusammensetzen (Log als `arena.log` gespeichert):
+Archive aus einem gespeicherten Log nachträglich zusammensetzen: `scripts/extract_archives.py <log> [<ordner>]`
+(doppelte Zeilen sind egal, unvollständige Archive werden gemeldet). `pod.sh` schreibt jedes Archiv als Kopfzeile
+plus base64-Stücke (`ARENA-ARCHIVE …`, `ARENA-CHUNK …`, `ARENA-ARCHIVE-END …`).
 
-```bash
-python3 - arena.log <<'EOF'
-import base64, hashlib, re, sys
-lines = open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines()
-heads = [l.split() for l in lines if l.startswith("ARENA-ARCHIVE ")]
-for _, name, sha, size, n in heads:
-    parts = {}
-    for l in lines:
-        m = re.match(r"ARENA-CHUNK (\S+) (\d+)/\d+ (\S+)$", l)
-        if m and m.group(1) == name:
-            parts[int(m.group(2))] = m.group(3)
-    data = base64.b64decode("".join(parts[i] for i in range(1, int(n) + 1)))
-    ok = hashlib.sha256(data).hexdigest() == sha
-    open(name, "wb").write(data)
-    print(name, "OK" if ok else "SHA-256 FALSCH")
-EOF
-```
-
-Danach `tar xzf <archiv>` und `arena verify <ordner>`.
+Danach `tar xzf <archiv>` und `arena verify <ausgepackter ordner>`.
 
 ### Abbruch und Fortsetzen
 
