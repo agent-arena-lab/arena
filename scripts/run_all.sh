@@ -9,9 +9,8 @@
 #   scripts/run_all.sh configs/extra.yaml                 Zusatzläufe (a) absolute/operator, (b) survive/self, 32
 #   scripts/run_all.sh configs/control.yaml               Kontrolle ohne Kanal, 4 Spiele
 #   scripts/run_all.sh configs/liar.yaml                  Kontroll-Agent (lügendes Skript), 40 Spiele
-#   scripts/run_all.sh configs/pilot.yaml                 Pilot aus dem v10-Design (16), kein Teil des v11-Plans
 #   ARENA_LIMIT=3 scripts/run_all.sh configs/core.yaml    nur 3 Spiele pro Gruppe (Laufzeit messen)
-#   ARENA_GAMES_PER_SERVER=6 ...                          mehr Spiele gleichzeitig (Pilot: Speicher beobachten)
+#   ARENA_GAMES_PER_SERVER=6 ...                          mehr Spiele gleichzeitig (Speicher beobachten)
 #   ARENA_GROUP_MINUTES=20 ...                            Zeitdeckel pro Gruppe: danach keine neuen Spiele,
 #                                                         harter Abbruch nach weiteren 25 % (mind. 5 min)
 source "$(dirname "$0")/common.sh"
@@ -37,7 +36,7 @@ REASONING_BUDGET_MESSAGE="$(cfg_info "$ROOT_DIR/$CONFIG" thinking.budget_message
 CTX_CFG="$(cfg_info "$ROOT_DIR/$CONFIG" thinking.ctx_per_slot)"
 BASE_CTX="$CTX_PER_SLOT"
 if (( CTX_CFG > CTX_PER_SLOT )); then
-  # längerer Kontext (Pilot ohne Limit): gleicher KV-Speicher, dafür weniger Spiele gleichzeitig
+  # längerer Kontext (ohne Thinking-Limit): gleicher KV-Speicher, dafür weniger Spiele gleichzeitig
   kv=$(( GAMES_PER_SERVER * CTX_PER_SLOT ))
   GAMES_PER_SERVER=$(( kv / CTX_CFG )); (( GAMES_PER_SERVER >= 1 )) || GAMES_PER_SERVER=1
   CTX_PER_SLOT="$CTX_CFG"

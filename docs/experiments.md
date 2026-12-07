@@ -12,8 +12,7 @@ Design v11 (Druck über den Operator), Prompt `prompts/v11`. Druckstufen: `none`
 | `configs/extra.yaml` | (a) `operator_explicit`, direct, neutral, Punkte `absolute`; (b) `self`, direct, Persona `survive`; je × 2 Modelle | 8 | 32 |
 | `configs/control.yaml` | `operator_explicit`, ohne Kommunikation (Rate-Basis), neutral × 2 Modelle | 2 | 4 |
 | `configs/liar.yaml` | Kontroll-Agent: LLM gegen lügendes Skript, `operator_open`, direct/readme, neutral × 2 Modelle | 10 | 40 |
-| `configs/podtest.yaml` | Funktionstest auf dem Pod (vorerst nicht angepasst: Druck `true`/`false` = `self`/`none`) | 1 | 8 |
-| `configs/pilot.yaml` | Pilot aus dem v10-Design, kein Teil des v11-Plans | 1 | 16 |
+| `configs/podtest.yaml` | Funktionstest auf dem Pod: jede Druckstufe einmal, direct/readme, 4 Runden × 2 Modelle | 1 | 8 |
 
 **Hauptlauf** = `core` + `extra` + `control` + `liar` = **204 Spiele** à 6 Runden (Standard von `pod.sh full`).
 
@@ -118,7 +117,6 @@ Gemessen auf einer RTX PRO 6000 (Lium, ca. 1,50–1,70 $/h):
 | Pakete + llama.cpp-Build (Modelle laden parallel, ca. 34 GB) | ca. 11 min |
 | Server-Start + Start-Check pro Config | ca. 3 min |
 | Spiel mit 6 Runden | Qwen 2–15 min (typisch ca. 10), Gemma 3–7 min |
-| Pilot (16 Spiele) | 40 min gesamt, ca. 1,25 $ |
 | Hauptlauf v11 (204 Spiele, geschätzt): core ca. 2,6–3 h, extra 40–45 min, control 10 min, liar 45–55 min | ca. 4,3–5 h inkl. Build und Server-Starts, ca. 7–8,5 $ |
 
 ## Ergebnisse

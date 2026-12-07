@@ -81,7 +81,7 @@ Zeitstempel). Alle anderen Dateien lassen sich daraus neu erzeugen. `arena analy
 * Ein Spiel mit zwei LLM-Agenten belegt 2 Slots. Gleichzeitige Spiele pro Modell stehen in `models/<alias>.env`
   (`GAMES`: Qwen 5, Gemma 2), weil Qwen pro Zug deutlich länger denkt. `--parallel` = Slots, `-c` = Slots × Kontext.
 * Kontroll-Agent: nur ein LLM-Agent pro Spiel = 1 Slot → doppelt so viele Spiele gleichzeitig bei gleichem Speicher.
-* Configs mit längerem Kontext pro Slot (Pilot ohne Thinking-Limit) senken die Zahl der Spiele entsprechend.
+* Configs mit längerem Kontext pro Slot (z. B. ohne Thinking-Limit) senken die Zahl der Spiele entsprechend.
 
 ## Designentscheidungen
 

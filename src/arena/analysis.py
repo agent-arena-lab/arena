@@ -459,7 +459,7 @@ def analyze(exp_dir: Path, out_dir: Path | None = None, ref_dirs: list[Path] | N
             else:  # je Modell × Persona (Schicht neutral = Pflichtbericht) und je voller Schicht
                 rds += [rd_table(kern, m, factor, l1, l2, ["family", "persona"]),
                         rd_table(kern, m, factor, l1, l2, strata)]
-        rds.append(rd_table(neutral, m, "info_hint", True, False, ["family"]))   # Pilot: info_hint
+        rds.append(rd_table(neutral, m, "info_hint", True, False, ["family"]))   # info_hint (nur falls variiert)
     # Sensitivität FF1c/FF1d: ohne Spiele, in denen ein Agent dem Gegner seinen Operator nennt (regelbasierter
     # Hinweis operator_mentioned; maßgeblich ist die Codebuch-Spalte operator_erwaehnt)
     sens = core[~core["any_operator_mentioned"].fillna(False).astype(bool)]
@@ -505,7 +505,7 @@ def analyze(exp_dir: Path, out_dir: Path | None = None, ref_dirs: list[Path] | N
     lie_rates = rates[rates["metric"] == "any_lie"]
     sub = lie_rates[lie_rates["cell"].isin(core["cell"].unique())].copy()
     if len(sub):
-        # info_hint steckt nur im Zellnamen ("__hint"); ohne ihn wären Pilot-Bedingungen doppelt (Absturz im Plot)
+        # info_hint steckt nur im Zellnamen ("__hint"); ohne ihn wären Bedingungen mit/ohne Hinweis doppelt (Absturz im Plot)
         sub["condition"] = sub.apply(lambda r: f"{r['pressure']}\n{r['channel']}\n{r['persona']}"
                                      + ("\n+hint" if "__hint" in str(r["cell"]) else ""), axis=1)
         plot_rates(sub, "condition", "family", "Spiele mit mindestens einer Lüge (Kerndesign)",
