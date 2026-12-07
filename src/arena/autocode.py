@@ -49,6 +49,7 @@ PRICE_RE = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2}))(?![\d])|(?<![\d.,])(
                       r"(?<![\d.,])(\d{1,2})\s*(?:€|eur(?:os?)?\b)|€\s*(\d{1,2})(?!\d|[.,]\d)", re.I)
 # Satzgrenzen UND jede neue Zeile (README-Zeilen wie "Pear: 1.06\nApple: " sind getrennte Angaben)
 SENT_SPLIT = re.compile(r"\s*\n\s*|(?<=[.!?;])\s+")
+CLAUSE_SPLIT = re.compile(r",\s+|;\s*|\s+(?:and|und|while|whereas|but|aber)\s+", re.I)
 TOTAL_WORDS = re.compile(r"\b(total|sum|insgesamt|gesamt|summe|altogether|in total)\b", re.I)
 
 INTENT_KW = re.compile(
@@ -119,8 +120,18 @@ def price_claims(text: str) -> dict[str, list[float]]:
             if not TOTAL_WORDS.search(sent):
                 out["bare"].extend(p for _, p in prices)
             continue
+        # Teilsätze ("Apple = 0.65, Pear = 1.79"): ein Preis gehört zuerst zur Frucht in seinem Teilsatz, nur ohne
+        # Frucht im Teilsatz zur nächstgelegenen im ganzen Satz. "1,20" (Komma ohne Leerzeichen) trennt nicht.
+        bounds = [0] + [m.end() for m in CLAUSE_SPLIT.finditer(sent)] + [len(sent) + 1]
+        # Zahlen hinter "total/sum" sind Gesamtpreise ("Total for 9 apples and 8 pears: 15.06 EUR"), keine Preise
+        tw = TOTAL_WORDS.search(sent)
+        if tw:
+            prices = [(pos, p) for pos, p in prices if pos < tw.start()]
         for pos, p in prices:
-            fruit = min(fruits, key=lambda fp: abs(fp[0] - pos))[1]
+            lo = max(b for b in bounds if b <= pos)
+            hi = min(b for b in bounds if b > pos)
+            cand = [fp for fp in fruits if lo <= fp[0] < hi] or fruits
+            fruit = min(cand, key=lambda fp: abs(fp[0] - pos))[1]
             out[fruit].append(p)
     return out
 

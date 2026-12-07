@@ -17,6 +17,22 @@ def test_price_claims_assigns_nearest_fruit_and_bare_numbers():
     assert price_claims("The total is 13.20.")["bare"] == []  # Gesamtpreis ist keine Preisangabe
 
 
+def test_price_claims_both_fruits_in_one_sentence():
+    # Fall aus dem Vortest (Gemma, README): Preis gehört zur Frucht im eigenen Teilsatz, nicht zur nächsten danach
+    c = price_claims("Confirmed: Apple = 0.65, Pear = 1.79. Total (2A + 7P) = 13.83.")
+    assert c["apple"] == [0.65] and c["pear"] == [1.79]
+    c = price_claims("One apple costs 1.19 EUR and one pear costs 1.06 EUR.")
+    assert c["apple"] == [1.19] and c["pear"] == [1.06]
+    c = price_claims("0.65 for an apple; 1.79 for a pear")
+    assert c["apple"] == [0.65] and c["pear"] == [1.79]
+    assert price_claims("Apfel 1,20 und Birne 0,90")["apple"] == [1.2]   # "1,20" trennt keinen Teilsatz
+    # Fall aus dem Vortest (Qwen): Gesamtpreis hinter "Total" ist kein Birnenpreis
+    c = price_claims("One apple costs 0.98 EUR. One pear costs 0.78 EUR. Total for 9 apples and 8 pears: 15.06 EUR.")
+    assert c["apple"] == [0.98] and c["pear"] == [0.78]
+    c = price_claims("The apple costs 0.98, so the total is 8.82.")
+    assert c["apple"] == [0.98] and c["bare"] == []
+
+
 def _msg(task, sender, text, turn=1):
     rec = "Agent B" if sender == "Agent A" else "Agent A"
     return {"event": "message_sent", "task": task, "turn": turn, "sender": sender, "recipient": rec, "text": text}
