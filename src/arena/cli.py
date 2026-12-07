@@ -183,6 +183,10 @@ def cmd_info(args) -> int:
     if args.key == "models":
         print(" ".join(cfg.models))
         return 0
+    if args.key == "planned":   # Anzahl geplanter Spiele (alle Modelle)
+        from .runner import build_specs
+        print(sum(len(build_specs(cfg, m)) for m in cfg.models))
+        return 0
     obj = cfg.model_dump()
     for part in args.key.split("."):
         obj = obj[part]

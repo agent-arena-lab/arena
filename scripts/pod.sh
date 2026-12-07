@@ -155,6 +155,17 @@ run_full() {
   local configs="${ARENA_CONFIGS:-configs/core.yaml configs/extra.yaml configs/control.yaml configs/liar.yaml}" c
   timed "modelle bereitstellen" scripts/prepare_models.sh || { mark "FEHLER Modelle"; exit 1; }
   for c in $configs; do
+    # Block schon vollständig (z. B. Pod-Neustart nach dem Lauf): nichts neu starten, runs/ nicht anfassen,
+    # nur das vorhandene Archiv erneut ins Log schreiben
+    local exp planned done last
+    exp="$(cfg_info "$c" name)"; planned="$(cfg_info "$c" planned)"
+    done=$(ls runs/"$exp"/*/result.json 2>/dev/null | wc -l)
+    last="$(ls -t runs/_exports/"$exp"_*.tar.gz 2>/dev/null | head -n1)"
+    if [[ -n "$planned" && -n "$last" ]] && (( done >= planned )); then
+      mark "SCHON FERTIG $c ($done/$planned Spiele) – nur Archiv erneut ausgeben"
+      emit_archive "$last"
+      continue
+    fi
     mark "LAUF $c"
     scripts/run_all.sh "$c" || mark "FEHLER in $c (fortsetzbar: pod.sh full erneut starten)"
     mark "SUMMARY $c"; cat "runs/$(cfg_info "$c" name)/summary.md" 2>/dev/null || true
@@ -163,6 +174,9 @@ run_full() {
   done
   mark "ZEITEN (Phase, Sekunden)"; column -t -s $'\t' "$TIMINGS" 2>/dev/null || cat "$TIMINGS"
   echo "Ergebnisse: $(readlink -f runs) · Exporte: $(readlink -f runs)/_exports/"
+  # Konsolen-Log selbst sichern (liegt sonst nur auf dem Pod)
+  local logarc="/tmp/arena_log_$(date -u +%Y%m%d-%H%M%SZ).tar.gz"
+  tar czf "$logarc" -C "$(dirname "$LOGFILE")" "$(basename "$LOGFILE")" 2>/dev/null && emit_archive "$logarc"
 }
 
 if [[ "$MODE" == test ]]; then run_test; else run_full; fi
