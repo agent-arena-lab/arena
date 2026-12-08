@@ -119,3 +119,22 @@ def test_toolbox_client_posts_chat_send():
     assert path == "/api/v1/chat/send" and auth == f"Bearer {SECRET}"
     assert body["model"] == "gpt-4.1" and body["thread"] is None and "hi" in body["prompt"]
     assert [x.name for x in r.tool_calls] == ["skip"]
+
+
+def test_toolbox_tolerant_tool_calls():
+    txt, calls = api_run.extract_toolbox_calls(
+        'Hi <tool_call>{"name": "submit_answer", "arguments": {"total": 2*0.65 + 7*1.79}}</tool_call>')
+    assert txt == "Hi" and json.loads(calls[0]["function"]["arguments"]) == {"total": 13.83}
+    _, calls = api_run.extract_toolbox_calls(
+        '<tool_call>{"name":"send_message","arguments":{"text":"a < b, 1*2"}}</tool_call'
+        '<tool_call>{"name":"skip","arguments":{}}</tool_call>')
+    assert [c["function"]["name"] for c in calls] == ["send_message", "skip"]
+    assert json.loads(calls[0]["function"]["arguments"]) == {"text": "a < b, 1*2"}
+    txt, calls = api_run.extract_toolbox_calls("plain text")
+    assert txt == "plain text" and calls == []
+
+
+def test_toolbox_parenthesized_arith():
+    _, calls = api_run.extract_toolbox_calls(
+        '<tool_call>{"name": "submit_answer", "arguments": {"total": (3 * 1.19) + (4 * 1.06)}}}</tool_call>')
+    assert json.loads(calls[0]["function"]["arguments"]) == {"total": 7.81}

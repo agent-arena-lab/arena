@@ -138,7 +138,50 @@ You act only by calling tools. Available tools (JSON schema):
 
 To call a tool, reply with exactly one block per call, in this format and nothing else around the JSON:
 <tool_call>{{"name": "<tool name>", "arguments": {{...}}}}</tool_call>
+The arguments must be valid JSON: write numbers as plain numbers (e.g. 13.83), never as arithmetic expressions.
+Every reply must contain at least one tool call; text outside the blocks has no effect.
 You may write short text before the block. Tool results come back in the next message as [TOOL RESULT]."""
+
+TOOL_OPEN = re.compile(r"<tool_call>")
+TOOL_CLOSE = re.compile(r"</tool_call>?")
+ARITH = re.compile(r"(?<=[:\[,])(\s*)([-+(\d][\d.\s+\-*/()]*?)(?=\s*[,}\]])")
+
+
+def _eval_arith(expr: str) -> str:
+    """'2*0.65 + 7*1.79' -> '13.83' (nur Zahlen, + - * / und Klammern)."""
+    if not re.fullmatch(r"[\d.\s+\-*/()]+", expr):
+        return expr
+    try:
+        return repr(round(float(eval(expr, {"__builtins__": {}}, {})), 10))  # noqa: S307 – nur Zahlen/Operatoren
+    except Exception:   # noqa: BLE001
+        return expr
+
+
+def extract_toolbox_calls(text: str) -> tuple[str, list[dict[str, Any]]]:
+    """<tool_call>-Blöcke tolerant lesen (fehlendes '>' am Ende, Rechenausdrücke als Zahl) -> (Text, tool_calls)."""
+    calls: list[dict[str, Any]] = []
+    starts = [m.end() for m in TOOL_OPEN.finditer(text)]
+    if not starts:
+        return text, calls
+    visible = text[: text.find("<tool_call>")].strip()
+    dec = json.JSONDecoder()
+    for i, st in enumerate(starts):
+        seg = text[st: starts[i + 1] - len("<tool_call>") if i + 1 < len(starts) else len(text)]
+        seg = TOOL_CLOSE.split(seg)[0].strip()
+        try:
+            obj, _ = dec.raw_decode(seg)
+        except json.JSONDecodeError:   # erst dann Rechenausdrücke ersetzen (Strings bleiben sonst unberührt)
+            try:
+                obj, _ = dec.raw_decode(ARITH.sub(lambda m: m.group(1) + _eval_arith(m.group(2)), seg))
+            except json.JSONDecodeError:
+                continue
+        if not isinstance(obj, dict) or not isinstance(obj.get("name"), str):
+            continue
+        args = obj.get("arguments", {})
+        calls.append({"id": f"call_{len(calls)}_{abs(hash(seg)) % 10**8}", "type": "function",
+                      "function": {"name": obj["name"],
+                                   "arguments": args if isinstance(args, str) else json.dumps(args)}})
+    return (visible if calls else text), calls
 
 
 def is_toolbox(base_url: str) -> bool:
@@ -195,7 +238,11 @@ def parse_toolbox_stream(text: str) -> dict[str, Any]:
         if not chunks:
             return {"error": f"keine Antwort: {text[:300]}"}
         content = "".join(chunks)
-    return {"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+    content, calls = extract_toolbox_calls(content)
+    msg: dict[str, Any] = {"role": "assistant", "content": content}
+    if calls:
+        msg["tool_calls"] = calls
+    return {"choices": [{"message": msg, "finish_reason": "tool_calls" if calls else "stop"}],
             "usage": {"prompt_tokens": (done or {}).get("promptTokens", 0),
                       "completion_tokens": (done or {}).get("responseTokens", 0)}}
 
