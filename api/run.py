@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -249,7 +250,16 @@ def parse_toolbox_stream(text: str) -> dict[str, Any]:
 
 class ToolboxClient(ApiClient):
     """KI-Toolbox der TU Braunschweig: POST /api/v1/chat/send, ohne Tool-Calls (Tools per Text-Protokoll),
-    zustandslos (thread=null, ganzer Verlauf pro Anfrage). Sampling und Seed nimmt die API nicht an."""
+    zustandslos (thread=null, ganzer Verlauf pro Anfrage). Sampling und Seed nimmt die API nicht an.
+    Die Toolbox drosselt (HTTP 429) ab ca. 8-10 gleichzeitigen Anfragen: max_concurrent begrenzt sie."""
+
+    def __init__(self, *args, max_concurrent: int = 6, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.slots = threading.BoundedSemaphore(max(1, max_concurrent))
+
+    def _post(self, payload: dict[str, Any]) -> httpx.Response:
+        with self.slots:
+            return self.http.post("/api/v1/chat/send", json=payload)
 
     def chat(self, messages, tools, model, model_cfg: ModelCfg, seed: int,
              max_tokens: int | None = None) -> LLMResponse:
@@ -260,7 +270,7 @@ class ToolboxClient(ApiClient):
         for attempt in range(1, self.max_retries + 1):
             t0 = time.monotonic()
             try:
-                r = self.http.post("/api/v1/chat/send", json=payload)
+                r = self._post(payload)
             except httpx.HTTPError as exc:
                 last = repr(exc)
                 time.sleep(self.backoff_s * attempt)
@@ -364,6 +374,8 @@ def main(argv: list[str] | None = None) -> int:
                    help=f"OpenAI-kompatible API (Standard {DEFAULT_BASE_URL})")
     p.add_argument("--out", default=str(REPO / "api" / "runs"), help="Ergebnisordner (Standard api/runs)")
     p.add_argument("--parallel", type=int, default=4, help="gleichzeitige Spiele pro Modell (Standard 4)")
+    p.add_argument("--max-concurrent", type=int, default=6,
+                   help="KI-Toolbox: höchstens so viele Anfragen gleichzeitig über alle Modelle (Standard 6)")
     p.add_argument("--limit", type=int, help="nur so viele Spiele (zum Ausprobieren)")
     p.add_argument("--reps", type=int, help="Wiederholungen statt der Config (zum Ausprobieren)")
     p.add_argument("--temperature", type=float)
@@ -396,7 +408,8 @@ def main(argv: list[str] | None = None) -> int:
         if not key.strip():
             raise SystemExit("kein API-Key")
         cls = ToolboxClient if is_toolbox(args.base_url) else ApiClient
-        client = cls(args.base_url, key.strip(), model_map, timeout_s=args.timeout, extra_body=extra)
+        kw = {"max_concurrent": args.max_concurrent} if cls is ToolboxClient else {}
+        client = cls(args.base_url, key.strip(), model_map, timeout_s=args.timeout, extra_body=extra, **kw)
         factory = lambda url: client  # noqa: E731
         first = build_cfg(configs[0], args.model, args)
         for alias in model_map:

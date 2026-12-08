@@ -46,7 +46,8 @@ python3 api/run.py --base-url https://ki-toolbox.tu-braunschweig.de --model o3 -
 Die API kennt weder Nachrichtenliste noch Tools. Deshalb pro Anfrage: Systemprompt plus Tool-Beschreibung als
 `customInstructions`, der ganze Verlauf als Text in `prompt` (`thread=null`, zustandslos), Tool-Calls als
 `<tool_call>{…}</tool_call>` im Antworttext. Kein Thinking, kein Sampling, kein Seed. Jede Anfrage legt in der
-Toolbox einen Chat an (nach 14 Tagen gelöscht).
+Toolbox einen Chat an (nach 14 Tagen gelöscht). Die Toolbox drosselt ab ca. 8–10 gleichzeitigen Anfragen;
+`--max-concurrent` (Standard 6) begrenzt sie über alle Modelle.
 
 ## Optionen
 
