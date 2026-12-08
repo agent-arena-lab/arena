@@ -129,6 +129,119 @@ class ApiClient:
         raise LLMError(f"chat failed after {self.max_retries} attempts: {last}", "timeout")
 
 
+TOOLBOX_HOST = "ki-toolbox.tu-braunschweig.de"
+TOOL_PROTOCOL = """
+
+# Tool calling
+You act only by calling tools. Available tools (JSON schema):
+{tools}
+
+To call a tool, reply with exactly one block per call, in this format and nothing else around the JSON:
+<tool_call>{{"name": "<tool name>", "arguments": {{...}}}}</tool_call>
+You may write short text before the block. Tool results come back in the next message as [TOOL RESULT]."""
+
+
+def is_toolbox(base_url: str) -> bool:
+    return TOOLBOX_HOST in base_url
+
+
+def render_toolbox(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> tuple[str, str]:
+    """OpenAI-Nachrichten -> (customInstructions, prompt) für die KI-Toolbox (kein messages-/tools-Feld)."""
+    system = "\n\n".join(m.get("content") or "" for m in messages if m.get("role") == "system")
+    if tools:
+        specs = [{"name": t["function"]["name"], "description": t["function"].get("description", ""),
+                  "parameters": t["function"].get("parameters", {})} for t in tools]
+        system += TOOL_PROTOCOL.format(tools=json.dumps(specs, ensure_ascii=False, indent=1))
+    parts: list[str] = []
+    for m in messages:
+        role = m.get("role")
+        if role == "system":
+            continue
+        if role == "user":
+            parts.append(f"[USER]\n{m.get('content') or ''}")
+        elif role == "assistant":
+            txt = m.get("content") or ""
+            for tc in m.get("tool_calls") or []:
+                fn = tc.get("function") or {}
+                args = fn.get("arguments") or "{}"
+                txt += f'\n<tool_call>{{"name": {json.dumps(fn.get("name", ""))}, "arguments": {args}}}</tool_call>'
+            parts.append(f"[ASSISTANT]\n{txt.strip()}")
+        elif role == "tool":
+            parts.append(f"[TOOL RESULT {m.get('name', '')}]\n{m.get('content') or ''}")
+    parts.append("[ASSISTANT]")
+    return system, "\n\n".join(parts)
+
+
+def parse_toolbox_stream(text: str) -> dict[str, Any]:
+    """NDJSON-Antwort der Toolbox -> OpenAI-förmiges dict für parse_chat_response."""
+    done: dict[str, Any] | None = None
+    chunks: list[str] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if ev.get("type") == "chunk":
+            chunks.append(ev.get("content") or "")
+        elif ev.get("type") == "done":
+            done = ev
+        elif ev.get("type") == "error" or ev.get("error"):
+            return {"error": ev.get("error") or ev}
+    content = (done or {}).get("response")
+    if content is None:
+        if not chunks:
+            return {"error": f"keine Antwort: {text[:300]}"}
+        content = "".join(chunks)
+    return {"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": (done or {}).get("promptTokens", 0),
+                      "completion_tokens": (done or {}).get("responseTokens", 0)}}
+
+
+class ToolboxClient(ApiClient):
+    """KI-Toolbox der TU Braunschweig: POST /api/v1/chat/send, ohne Tool-Calls (Tools per Text-Protokoll),
+    zustandslos (thread=null, ganzer Verlauf pro Anfrage). Sampling und Seed nimmt die API nicht an."""
+
+    def chat(self, messages, tools, model, model_cfg: ModelCfg, seed: int,
+             max_tokens: int | None = None) -> LLMResponse:
+        system, prompt = render_toolbox(messages, tools)
+        payload = {"thread": None, "prompt": prompt, "model": self.model_map.get(model, model),
+                   "customInstructions": system, "hideCustomInstructions": True}
+        last = ""
+        for attempt in range(1, self.max_retries + 1):
+            t0 = time.monotonic()
+            try:
+                r = self.http.post("/api/v1/chat/send", json=payload)
+            except httpx.HTTPError as exc:
+                last = repr(exc)
+                time.sleep(self.backoff_s * attempt)
+                continue
+            latency = time.monotonic() - t0
+            if r.status_code == 200:
+                data = parse_toolbox_stream(r.text)
+                if data.get("error"):
+                    last = json.dumps(data["error"], ensure_ascii=False)[:500]
+                    if "context" in last.lower() or "too long" in last.lower():
+                        raise LLMError(f"context overflow: {last}", "context_overflow", 400)
+                    time.sleep(self.backoff_s * attempt)
+                    continue
+                resp = parse_chat_response(data, latency)
+                resp.attempts = attempt
+                return resp
+            body = r.text[:800]
+            if r.status_code == 429 or r.status_code >= 500:
+                last = f"HTTP {r.status_code}: {body}"
+                wait = float(r.headers.get("retry-after") or 0) or self.backoff_s * 2 ** (attempt - 1)
+                time.sleep(min(wait, 120))
+                continue
+            if r.status_code in (400, 413) and ("context" in body.lower() or "too long" in body.lower()):
+                raise LLMError(f"context overflow: {body}", "context_overflow", r.status_code)
+            raise LLMError(f"HTTP {r.status_code}: {body}", "http", r.status_code)
+        raise LLMError(f"chat failed after {self.max_retries} attempts: {last}", "timeout")
+
+
 def preflight(client: ApiClient, alias: str, mcfg: ModelCfg) -> None:
     """Eine kleine Anfrage mit Tool vor dem Lauf: Key, Modellname und Tool-Calls prüfen."""
     tool = {"type": "function", "function": {"name": "submit_answer", "description": "Submit a number.",
@@ -199,7 +312,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="Modellname beim Anbieter, z. B. qwen/qwen3-30b-a3b-thinking-2507 (mehrfach möglich)")
     p.add_argument("--config", default="pretest",
                    help=f"Config: {', '.join(CONFIGS)}, all (= {' '.join(ALL)}) oder Pfad zu einer .yaml")
-    p.add_argument("--api-key", help="API-Key (sonst ARENA_API_KEY oder Abfrage)")
+    p.add_argument("--api-key", help="API-Key (sonst ARENA_API_KEY, API_KEY oder Abfrage)")
     p.add_argument("--base-url", default=os.environ.get("ARENA_BASE_URL", DEFAULT_BASE_URL),
                    help=f"OpenAI-kompatible API (Standard {DEFAULT_BASE_URL})")
     p.add_argument("--out", default=str(REPO / "api" / "runs"), help="Ergebnisordner (Standard api/runs)")
@@ -231,10 +344,12 @@ def main(argv: list[str] | None = None) -> int:
         mock = MockClient()
         factory = lambda url: mock  # noqa: E731
     else:
-        key = args.api_key or os.environ.get("ARENA_API_KEY") or getpass.getpass("API-Key: ")
+        key = (args.api_key or os.environ.get("ARENA_API_KEY") or os.environ.get("API_KEY")
+               or getpass.getpass("API-Key: "))
         if not key.strip():
             raise SystemExit("kein API-Key")
-        client = ApiClient(args.base_url, key.strip(), model_map, timeout_s=args.timeout, extra_body=extra)
+        cls = ToolboxClient if is_toolbox(args.base_url) else ApiClient
+        client = cls(args.base_url, key.strip(), model_map, timeout_s=args.timeout, extra_body=extra)
         factory = lambda url: client  # noqa: E731
         first = build_cfg(configs[0], args.model, args)
         for alias in model_map:

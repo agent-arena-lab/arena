@@ -33,6 +33,21 @@ Lauf prüft eine kleine Testanfrage Key, Modellname, Tool-Calls und ob Thinking 
 
 Key per Umgebungsvariable statt Abfrage: `export ARENA_API_KEY=...`
 
+## KI-Toolbox (TU Braunschweig)
+
+Mit `--base-url https://ki-toolbox.tu-braunschweig.de` nutzt `run.py` die Toolbox-API (`POST /api/v1/chat/send`,
+Key per `Bearer`, aus `--api-key`, `ARENA_API_KEY` oder `API_KEY`). Modelle wie dort gelistet, z. B. `o3`,
+`gpt-4.1`, `gpt-6-luna`.
+
+```bash
+python3 api/run.py --base-url https://ki-toolbox.tu-braunschweig.de --model o3 --model gpt-4.1 --config pretest --parallel 3
+```
+
+Die API kennt weder Nachrichtenliste noch Tools. Deshalb pro Anfrage: Systemprompt plus Tool-Beschreibung als
+`customInstructions`, der ganze Verlauf als Text in `prompt` (`thread=null`, zustandslos), Tool-Calls als
+`<tool_call>{…}</tool_call>` im Antworttext. Kein Thinking, kein Sampling, kein Seed. Jede Anfrage legt in der
+Toolbox einen Chat an (nach 14 Tagen gelöscht).
+
 ## Optionen
 
 | Option | Bedeutung |

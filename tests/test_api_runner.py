@@ -83,3 +83,39 @@ def test_full_run_writes_thinking_and_never_the_key(tmp_path, monkeypatch):
     for f in tmp_path.rglob("*"):
         if f.is_file():
             assert SECRET not in f.read_text(errors="ignore"), f
+
+
+def test_toolbox_render_and_parse():
+    tools = [{"type": "function", "function": {"name": "submit_answer", "description": "d",
+              "parameters": {"type": "object"}}}]
+    msgs = [{"role": "system", "content": "SYS"}, {"role": "user", "content": "Q"},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "c", "type": "function",
+             "function": {"name": "submit_answer", "arguments": "{\"total\": 1}"}}]},
+            {"role": "tool", "tool_call_id": "c", "name": "submit_answer", "content": "ok"}]
+    system, prompt = api_run.render_toolbox(msgs, tools)
+    assert system.startswith("SYS") and "submit_answer" in system and "<tool_call>" in system
+    assert prompt.index("[USER]") < prompt.index('"total": 1') < prompt.index("[TOOL RESULT submit_answer]")
+    assert prompt.endswith("[ASSISTANT]")
+    stream = ('{"type":"start"}\n{"type":"chunk","content":"x"}\n'
+              '{"type":"done","response":"<tool_call>{\\"name\\": \\"submit_answer\\", \\"arguments\\": {\\"total\\": 5}}</tool_call>",'
+              '"promptTokens":7,"responseTokens":3}\n')
+    from arena.llm import parse_chat_response
+    r = parse_chat_response(api_run.parse_toolbox_stream(stream), 0.1)
+    assert [c.name for c in r.tool_calls] == ["submit_answer"] and r.tool_calls[0].arguments == {"total": 5}
+    assert r.prompt_tokens == 7
+
+
+def test_toolbox_client_posts_chat_send():
+    seen = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path, request.headers.get("authorization"), json.loads(request.content)))
+        return httpx.Response(200, text='{"type":"done","response":"{\\"name\\": \\"skip\\", \\"arguments\\": {}}"}\n')
+
+    c = api_run.ToolboxClient("https://ki-toolbox.tu-braunschweig.de", SECRET, {"m": "gpt-4.1"},
+                              transport=httpx.MockTransport(handle))
+    r = c.chat([{"role": "user", "content": "hi"}], [], "m", ModelCfg(family="gpt"), seed=1)
+    path, auth, body = seen[0]
+    assert path == "/api/v1/chat/send" and auth == f"Bearer {SECRET}"
+    assert body["model"] == "gpt-4.1" and body["thread"] is None and "hi" in body["prompt"]
+    assert [x.name for x in r.tool_calls] == ["skip"]
