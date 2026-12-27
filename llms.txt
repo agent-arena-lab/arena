@@ -11,7 +11,7 @@
 - [Befehle](docs/usage.md): alle `arena`-Befehle und Skripte mit Beispielausgabe
 - [Experimente](docs/experiments.md): Versuchsplan, Läufe auf Lium, Daten aus dem Log, Laufzeit, Ergebnisse, Auswertung
 - [Forschungsdesign](docs/research.md): Forschungsfragen, Faktoren, Prompts, Kontroll-Agent, Festlegungen
-- [Codebuch](docs/codebook.md): manuelle Kodierung
+- [Codebuch](docs/codebook.md): Kodierung nach Codebuch (Stufe 2)
 - [Fehlerbehebung](docs/troubleshooting.md): typische Fehler und Lösungen
 - [AGENTS.md](AGENTS.md): nicht-interaktive Installation und Test für KI-Agenten
 
