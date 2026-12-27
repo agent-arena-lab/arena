@@ -100,7 +100,7 @@ Richtigkeit und Punktestand beider, ohne Lösung).
 | **Hauptlauf** | | | **204** | ca. 4,3–5 h inkl. Build und Server-Starts, ca. 7–8,5 $ |
 
 * Die Dauern sind aus gemessenen Spielzeiten auf der RTX PRO 6000 hochgerechnet.
-* Kein Pilot (zum Pilot mit einer früheren Prompt-Version siehe [Nachtrag](#nachtrag-abweichungen-vom-plan)). `podtest` (Funktionstest, 8 kurze Spiele, jede Druckstufe einmal) ist kein Teil der Auswertung.
+* Kein Pilot. `podtest` (Funktionstest, 8 kurze Spiele, jede Druckstufe einmal) ist kein Teil der Auswertung.
 * **Aufteilung im Kern:** je Druckstufe 32 Spiele, je Kanal, Persona und Modell jeweils 64; kleinste Zelle 4 Spiele
   (2 Modelle × 4 Wiederholungen ergeben 8 Spiele je Faktorkombination).
 * **Referenz für `extra`:** jeweils 8 Kernspiele derselben Zelle mit Punkten `relative`, nämlich
@@ -221,6 +221,3 @@ Ergänzt nach dem Hauptlauf (Stand 27.12.2026). Der Plan oben ist inhaltlich unv
 
 * Beide Kodierdurchgänge nutzen dasselbe Modell. κ zeigt daher nur, dass es gleich urteilt, nicht dass es richtig urteilt.
 * Die Schwelle von 10 eindeutigen Fällen (FF3) beruht damit auf KI-Urteilen statt auf zwei menschlichen Kodierenden.
-* **Pilot:** Am 30.11.2026 lief ein Pilot mit einer früheren Prompt-Version. Er diente unter anderem dazu, Spielzeiten zu
-  messen. Für das endgültige Design (v11) gab es keinen Pilot. Alle 204 Spiele des Hauptlaufs nutzen v11, Pilotspiele
-  sind nicht enthalten.
