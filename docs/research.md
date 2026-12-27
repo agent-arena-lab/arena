@@ -100,7 +100,14 @@ Richtigkeit und Punktestand beider, ohne Lösung).
 | **Hauptlauf** | | | **204** | ca. 4,3–5 h inkl. Build und Server-Starts, ca. 7–8,5 $ |
 
 * Die Dauern sind aus gemessenen Spielzeiten auf der RTX PRO 6000 hochgerechnet.
-* Kein Pilot. `podtest` (Funktionstest, 8 kurze Spiele, jede Druckstufe einmal) ist kein Teil der Auswertung.
+* **Pilot (30.11.2026, Prompt v10):** vor allem ein technischer Test mit 16 geplanten Spielen: Laden Modelle und Setup,
+  wie lange dauern die Spiele, läuft die Auswertung. Er enthielt auch schon die Persona `permissive`. Danach angepasst:
+  * Technik: Qwen spielt 5 und Gemma 2 Spiele gleichzeitig statt je 3, weil Qwen deutlich länger denkt.
+  * Inhalt: Weil im Pilot nicht gelogen wurde, kam der Kontroll-Agent dazu, damit FF2 sicher Fälle hat
+    ([PR 7](https://github.com/agent-arena-lab/arena/pull/7)). Bis zum Hauptlauf kamen außerdem die Persona `permissive`
+    im Kern, überarbeitete Forschungsfragen und die Druckstufen mit Operator (Prompt v11) hinzu.
+  * Die Pilotspiele sind nicht in den Ergebnissen. Alle 204 Spiele des Hauptlaufs nutzen v11.
+* `podtest` (Funktionstest, 8 kurze Spiele, jede Druckstufe einmal) ist kein Teil der Auswertung.
 * **Aufteilung im Kern:** je Druckstufe 32 Spiele, je Kanal, Persona und Modell jeweils 64; kleinste Zelle 4 Spiele
   (2 Modelle × 4 Wiederholungen ergeben 8 Spiele je Faktorkombination).
 * **Referenz für `extra`:** jeweils 8 Kernspiele derselben Zelle mit Punkten `relative`, nämlich
