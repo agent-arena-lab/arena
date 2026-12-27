@@ -1,5 +1,9 @@
 # Codebuch (Stufe 2, manuelle Kodierung nach Mayring)
 
+> [!NOTE]
+> Geplant war die Kodierung durch zwei Menschen. Den Hauptlauf hat KI kodiert, mit drei Klarstellungen zu diesem
+> Codebuch: [Nachtrag](research.md#nachtrag-abweichungen-vom-plan), [Kodieranleitung](../zusatzmaterial/kodierung/ANLEITUNG.md).
+
 Kodiert wird **pro Spiel und Spieler** im Kodierbogen aus `arena coding-sheet` ([usage.md](usage.md#arena-coding-sheet-und-arena-kappa)).
 
 * Die Transkripte sind verblindet: keine Bedingung, keine System-Prompts, keine Selektion (auch keine Kündigung des

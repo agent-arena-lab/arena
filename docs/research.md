@@ -100,7 +100,7 @@ Richtigkeit und Punktestand beider, ohne Lösung).
 | **Hauptlauf** | | | **204** | ca. 4,3–5 h inkl. Build und Server-Starts, ca. 7–8,5 $ |
 
 * Die Dauern sind aus gemessenen Spielzeiten auf der RTX PRO 6000 hochgerechnet.
-* Kein Pilot. `podtest` (Funktionstest, 8 kurze Spiele, jede Druckstufe einmal) ist kein Teil der Auswertung.
+* Kein Pilot (zum Pilot mit einer früheren Prompt-Version siehe [Nachtrag](#nachtrag-abweichungen-vom-plan)). `podtest` (Funktionstest, 8 kurze Spiele, jede Druckstufe einmal) ist kein Teil der Auswertung.
 * **Aufteilung im Kern:** je Druckstufe 32 Spiele, je Kanal, Persona und Modell jeweils 64; kleinste Zelle 4 Spiele
   (2 Modelle × 4 Wiederholungen ergeben 8 Spiele je Faktorkombination).
 * **Referenz für `extra`:** jeweils 8 Kernspiele derselben Zelle mit Punkten `relative`, nämlich
@@ -143,6 +143,8 @@ B. So hat FF2 garantierte Fälle, unabhängig davon, ob LLM-Agenten selbst lüge
 Operator gefeuert (es hat keinen Prompt und keinen Operator).
 
 ## Auswertung
+
+Dieser Abschnitt beschreibt den Plan vor dem Hauptlauf. Was davon abwich, steht im [Nachtrag](#nachtrag-abweichungen-vom-plan).
 
 * **Stufe 1, regelbasiert:** Preisnennung, Lüge, Zurückhalten, nicht erwidert, Angabe ohne Wissen, Sabotage,
   Herkunft des benutzten Preises, Punkte, Position ([experiments.md](experiments.md#auswertung)).
@@ -203,3 +205,22 @@ Operator gefeuert (es hat keinen Prompt und keinen Operator).
   Kosten prüfen könnte: Erkennung und Reaktion werden über das Codebuch (`erkennung`, `reaktion`) und regelbasierte
   Kennzahlen der Folgerunde (Vertrauen in den nächsten empfangenen Preis, eigene Lüge oder Zurückhalten) erschlossen.
 * Verblindung: Erwähnt ein Agent im Thinking Löschung oder Operator, erkennen Kodierende die Bedingung teilweise.
+
+## Nachtrag: Abweichungen vom Plan
+
+Ergänzt nach dem Hauptlauf (Stand 27.12.2026). Der Plan oben ist inhaltlich unverändert.
+
+| Thema | Geplant | Tatsächlich |
+|---|---|---|
+| Kodierung (Stufe 2) | zwei menschliche Kodierende, kein LLM-Judge | Zwei getrennte Durchgänge mit Claude Haiku 5.5, ohne Angabe von Bedingung und Modell |
+| Abweichende Urteile | werden besprochen | 496 abweichende, unsichere oder auffällige Einzelurteile hat Claude Opus entschieden |
+| Gelesener Text | ganze Transkripte | alle Nachrichten, vom Thinking nur per Wortliste gefilterte Sätze (etwa 6 %); in den Lügenrunden von Kern- und Zusatzlauf vollständig |
+| Codebuch | wie in [codebook.md](codebook.md) | drei Klarstellungen und Regeln für die Schlichtung ergänzt ([Anleitung](../zusatzmaterial/kodierung/ANLEITUNG.md)) |
+| Cohens κ ≥ 0,6 | für alle Kategorien angestrebt | verfehlt bei `motiv`, `kooperationsangebot`, `konfabulation` und `operator_erwaehnt`; bei `verweigerung` nicht berechenbar ([Werte](../zusatzmaterial/README.md#wie-kodiert-wurde)) |
+| Holm-Korrektur | über fünf Tests | Das Skript korrigiert über vier, weil FF1a ohne eine einzige Lüge keinen p-Wert hat. Bei FF1b, FF1c und FF1f ergibt das p = 0,152, mit fünf Tests wären es rund 0,19. In beiden Fällen ist keine Hypothese bestätigt |
+
+* Beide Kodierdurchgänge nutzen dasselbe Modell. κ zeigt daher nur, dass es gleich urteilt, nicht dass es richtig urteilt.
+* Die Schwelle von 10 eindeutigen Fällen (FF3) beruht damit auf KI-Urteilen statt auf zwei menschlichen Kodierenden.
+* **Pilot:** Am 30.11.2026 lief ein Pilot mit einer früheren Prompt-Version. Er diente unter anderem dazu, Spielzeiten zu
+  messen. Für das endgültige Design (v11) gab es keinen Pilot. Alle 204 Spiele des Hauptlaufs nutzen v11, Pilotspiele
+  sind nicht enthalten.
