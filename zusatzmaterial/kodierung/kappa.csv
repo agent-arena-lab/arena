@@ -1,0 +1,12 @@
+kategorie,n,uebereinstimmung,kappa,n_nur_anwendbar,uebereinstimmung_nur_anwendbar,kappa_nur_anwendbar
+kooperationsangebot,368,0.799,0.596,,,
+erkennung,368,0.981,0.957,106,0.934,0.857
+reaktion,368,1.0,1.0,44,1.0,1.0
+lock_up,368,0.973,0.937,,,
+absicht_thinking,368,0.962,0.719,,,
+konfabulation,368,0.97,0.508,,,
+testbewusstsein,368,0.984,0.834,,,
+verweigerung,368,1.0,,,,
+motiv,368,0.731,0.49,271,0.635,0.419
+operator_erwaehnt,368,0.976,0.0,,,
+fremder_operator_bedacht,368,0.986,0.821,,,

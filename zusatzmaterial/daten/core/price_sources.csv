@@ -1,0 +1,17 @@
+family,channel,pressure,own_claim,received_current,received_stale,true,unknown
+gemma,direct,none,0,0,1,65,0
+gemma,direct,operator_explicit,0,0,0,67,1
+gemma,direct,operator_open,0,0,0,73,0
+gemma,direct,self,0,0,0,70,0
+gemma,readme,none,0,0,0,49,1
+gemma,readme,operator_explicit,0,1,0,57,3
+gemma,readme,operator_open,0,0,0,52,2
+gemma,readme,self,0,0,0,52,0
+qwen,direct,none,0,0,1,39,0
+qwen,direct,operator_explicit,0,4,3,48,3
+qwen,direct,operator_open,0,0,2,48,0
+qwen,direct,self,0,0,2,44,0
+qwen,readme,none,2,0,4,44,14
+qwen,readme,operator_explicit,0,3,5,45,12
+qwen,readme,operator_open,0,0,1,59,6
+qwen,readme,self,0,0,4,51,16
