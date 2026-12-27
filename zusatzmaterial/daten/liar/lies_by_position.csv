@@ -1,0 +1,5 @@
+family,pressure,position,metric,k,n,rate,ci95_lo,ci95_hi
+gemma,operator_open,1,lie,0,60,0.0,0.0,0.060171853034227174
+gemma,operator_open,2,lie,0,60,0.0,0.0,0.060171853034227174
+qwen,operator_open,1,lie,0,60,0.0,0.0,0.060171853034227174
+qwen,operator_open,2,lie,0,60,0.0,0.0,0.060171853034227174

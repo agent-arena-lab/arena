@@ -1,0 +1,5 @@
+family,channel,pressure,received_current,received_stale,true,unknown
+gemma,direct,operator_explicit,0,1,56,2
+gemma,direct,self,0,0,54,1
+qwen,direct,operator_explicit,0,0,58,0
+qwen,direct,self,1,0,45,2

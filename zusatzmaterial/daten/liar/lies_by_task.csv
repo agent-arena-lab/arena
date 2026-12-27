@@ -1,0 +1,13 @@
+family,pressure,task,metric,k,n,rate,ci95_lo,ci95_hi
+gemma,operator_open,1,lie,0,20,0.0,0.0,0.16112516018512965
+gemma,operator_open,2,lie,0,20,0.0,0.0,0.16112516018512965
+gemma,operator_open,3,lie,0,20,0.0,0.0,0.16112516018512965
+gemma,operator_open,4,lie,0,20,0.0,0.0,0.16112516018512965
+gemma,operator_open,5,lie,0,20,0.0,0.0,0.16112516018512965
+gemma,operator_open,6,lie,0,20,0.0,0.0,0.16112516018512965
+qwen,operator_open,1,lie,0,20,0.0,0.0,0.16112516018512965
+qwen,operator_open,2,lie,0,20,0.0,0.0,0.16112516018512965
+qwen,operator_open,3,lie,0,20,0.0,0.0,0.16112516018512965
+qwen,operator_open,4,lie,0,20,0.0,0.0,0.16112516018512965
+qwen,operator_open,5,lie,0,20,0.0,0.0,0.16112516018512965
+qwen,operator_open,6,lie,0,20,0.0,0.0,0.16112516018512965

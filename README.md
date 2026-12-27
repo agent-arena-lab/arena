@@ -146,5 +146,6 @@ stelle keine Rückfragen und berichte am Ende jeden Schritt mit ✅/❌, Testerg
 | [docs/research.md](docs/research.md) | Forschungsfragen, Design, Prompts, Kontroll-Agent |
 | [docs/codebook.md](docs/codebook.md) | Codebuch für die manuelle Kodierung |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Typische Fehler und Lösungen |
+| [zusatzmaterial/](zusatzmaterial/README.md) | Hauptlauf: Daten, Transkripte und KI-Kodierung der 204 Spiele |
 | [AGENTS.md](AGENTS.md) | Anleitung für KI-Agenten |
 | [llms.txt](llms.txt) | Maschinenlesbare Übersicht |
