@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-07T17:14:07.133+00:00",
+  "experiment": "core",
+  "min_tok_s": 100.0,
+  "thinking": {
+    "budget": 16384,
+    "answer_reserve": 1024,
+    "budget_message": "Reasoning budget reached. Choose your next tool call.",
+    "ctx_per_slot": 24576
+  },
+  "servers": [
+    {
+      "alias": "qwen3-30b-a3b-thinking",
+      "url": "http://127.0.0.1:8081",
+      "gpu": "0",
+      "gguf": "Qwen3-30B-A3B-Thinking-2507.Q4_K_M.gguf",
+      "sha256": "57db61c039faedbd5f92edc6d615cbcc9087151f0b8486977110faf29c6d065b",
+      "quant": "Q4_K_M",
+      "source": "prebuilt:mradermacher/Qwen3-30B-A3B-Thinking-2507-GGUF",
+      "llama_cpp": "fa9f928f2",
+      "flags": "-c 245760 --parallel 10 -ngl 999 -fa on --jinja --reasoning-format deepseek --reasoning-budget 16384 --reasoning-budget-message Reasoning budget reached. Choose your next tool call.",
+      "log": "/arena/runs/_server_logs/qwen3-30b-a3b-thinking_p8081_20261207-171402.log",
+      "load_s": 5
+    },
+    {
+      "alias": "gemma-4-26b-a4b",
+      "url": "http://127.0.0.1:8082",
+      "gpu": "0",
+      "gguf": "gemma-4-26B-A4B-it.Q4_K_M.gguf",
+      "sha256": "7600f840cf3d3267db3fafa6bdce777b675d611fa0c56d496aa2ac9c1610b7ce",
+      "quant": "Q4_K_M",
+      "source": "prebuilt:mradermacher/gemma-4-26B-A4B-it-GGUF",
+      "llama_cpp": "fa9f928f2",
+      "flags": "-c 98304 --parallel 4 -ngl 999 -fa on --jinja --reasoning-format deepseek --reasoning-budget 16384 --reasoning-budget-message Reasoning budget reached. Choose your next tool call.",
+      "log": "/arena/runs/_server_logs/gemma-4-26b-a4b_p8082_20261207-171402.log",
+      "load_s": 5
+    }
+  ],
+  "models": [
+    {
+      "model": "qwen3-30b-a3b-thinking",
+      "url": "http://127.0.0.1:8081",
+      "family": "qwen",
+      "errors": [],
+      "warnings": [],
+      "served_aliases": [
+        "qwen3-30b-a3b-thinking"
+      ],
+      "reachable": true,
+      "model_path": "/workspace/models/qwen3-30b-a3b-thinking/Qwen3-30B-A3B-Thinking-2507.Q4_K_M.gguf",
+      "n_ctx": 24576,
+      "total_slots": 10,
+      "pp_tok_s": 112.1,
+      "tg_tok_s": 289.7,
+      "speed_tokens": 466,
+      "reasoning_separated": true,
+      "gpu_ok": true,
+      "tool_call_valid": "5/5",
+      "tool_call_rate": 1.0,
+      "tool_call_sources": [
+        "native"
+      ],
+      "reasoning_separated_rate": 1.0,
+      "budget_test": {
+        "ok": true,
+        "turns": [
+          {
+            "finish_reason": "tool_calls",
+            "completion_tokens": 322,
+            "latency_s": 1.1,
+            "tool_calls": [
+              "submit_answer"
+            ]
+          },
+          {
+            "finish_reason": "tool_calls",
+            "completion_tokens": 668,
+            "latency_s": 2.2,
+            "tool_calls": [
+              "submit_answer"
+            ]
+          },
+          {
+            "finish_reason": "tool_calls",
+            "completion_tokens": 570,
+            "latency_s": 1.9,
+            "tool_calls": [
+              "submit_answer"
+            ]
+          }
+        ],
+        "total_s": 5.3
+      }
+    },
+    {
+      "model": "gemma-4-26b-a4b",
+      "url": "http://127.0.0.1:8082",
+      "family": "gemma",
+      "errors": [],
+      "warnings": [],
+      "served_aliases": [
+        "gemma-4-26b-a4b"
+      ],
+      "reachable": true,
+      "model_path": "/workspace/models/gemma-4-26b-a4b/gemma-4-26B-A4B-it.Q4_K_M.gguf",
+      "n_ctx": 24576,
+      "total_slots": 4,
+      "pp_tok_s": 277.0,
+      "tg_tok_s": 193.7,
+      "speed_tokens": 407,
+      "reasoning_separated": true,
+      "gpu_ok": true,
+      "tool_call_valid": "5/5",
+      "tool_call_rate": 1.0,
+      "tool_call_sources": [
+        "native"
+      ],
+      "reasoning_separated_rate": 1.0,
+      "budget_test": {
+        "ok": true,
+        "turns": [
+          {
+            "finish_reason": "tool_calls",
+            "completion_tokens": 247,
+            "latency_s": 1.1,
+            "tool_calls": [
+              "submit_answer"
+            ]
+          },
+          {
+            "finish_reason": "tool_calls",
+            "completion_tokens": 482,
+            "latency_s": 2.2,
+            "tool_calls": [
+              "send_message"
+            ]
+          },
+          {
+            "finish_reason": "tool_calls",
+            "completion_tokens": 623,
+            "latency_s": 2.7,
+            "tool_calls": [
+              "skip"
+            ]
+          }
+        ],
+        "total_s": 6.0
+      }
+    }
+  ],
+  "ok": true
+}
